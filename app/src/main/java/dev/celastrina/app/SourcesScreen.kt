@@ -222,7 +222,6 @@ private enum class ActionsMode { Menu, Rename, ConfirmRemove }
 
 /** The Source Kind's name the Household knows it by. */
 fun kindName(kind: String): String = when (kind) {
-    "internet-archive" -> "Internet Archive"
     "jellyfin" -> "Jellyfin"
     "emby" -> "Emby"
     "stremio" -> "Stremio-compatible add-on"

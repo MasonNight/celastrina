@@ -69,7 +69,7 @@ class ExtensionUpdateTest {
     /** A Household that installed version 1 of the test Extension. */
     private suspend fun installed(): ConfigurationService = service().apply {
         assertIs<ImportOutcome.Imported>(importRepository(sites.repositoryUrl, ExtensionWarning.VERSION, ChangedFrom.Tv))
-        assertIs<InstallOutcome.Installed>(installExtension(sites.repositoryUrl, "InternetArchive", ChangedFrom.Tv))
+        assertIs<InstallOutcome.Installed>(installExtension(sites.repositoryUrl, "Fixture", ChangedFrom.Tv))
     }
 
     private fun ConfigurationService.testExtension() = repositories().single().extensions.single()
@@ -145,7 +145,7 @@ class ExtensionUpdateTest {
         val announced = mutableListOf<ConfigurationChange>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { service.changes.toList(announced) }
 
-        val outcome = service.updateExtension("InternetArchive", ChangedFrom.Computer)
+        val outcome = service.updateExtension("Fixture", ChangedFrom.Computer)
 
         assertEquals(InstallOutcome.Installed(listOf(EXTENSION_SOURCE).map(::SourceId)), outcome)
         val restarted = service()
@@ -155,41 +155,41 @@ class ExtensionUpdateTest {
         assertEquals(0, restarted.updatesAvailable())
         assertEquals(2, loader.loaded.distinct().size, "The newer code wasn't loaded")
         assertIs<LookupOutcome.Streams>(restarted.sources().single { it.id.value == EXTENSION_SOURCE }.lookUp(nightOfTheLivingDead))
-        assertEquals(listOf(ConfigurationChange(ConfigurationChange.Action.ExtensionUpdated, "Internet Archive (test)", ChangedFrom.Computer)), announced)
+        assertEquals(listOf(ConfigurationChange(ConfigurationChange.Action.ExtensionUpdated, "Fixture Source", ChangedFrom.Computer)), announced)
     }
 
     @Test
-    fun `an update that adds a provider adds its Source above the Internet Archive`() = runTest {
+    fun `an update that adds a provider adds its Source at the end`() = runTest {
         val service = installed()
         sites.newerVersion = true
-        sites.newerProviders = listOf("Internet Archive (test)", "Archive Shorts (test)")
+        sites.newerProviders = listOf("Fixture Source", "Fixture Shorts")
         service.checkForUpdates()
         val announced = mutableListOf<ConfigurationChange>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { service.changes.toList(announced) }
 
-        val outcome = service.updateExtension("InternetArchive", ChangedFrom.Tv)
+        val outcome = service.updateExtension("Fixture", ChangedFrom.Tv)
 
         assertEquals(InstallOutcome.Installed(listOf(EXTENSION_SOURCE, SHORTS_SOURCE).map(::SourceId)), outcome)
         val restarted = service()
-        assertEquals(listOf(EXTENSION_SOURCE, SHORTS_SOURCE, "internet-archive"), restarted.list().map { it.id.value })
+        assertEquals(listOf(EXTENSION_SOURCE, SHORTS_SOURCE), restarted.list().map { it.id.value })
         assertIs<LookupOutcome.Streams>(restarted.sources().single { it.id.value == SHORTS_SOURCE }.lookUp(nightOfTheLivingDead))
-        assertTrue(ConfigurationChange(ConfigurationChange.Action.Added, "Archive Shorts (test)", ChangedFrom.Tv) in announced)
+        assertTrue(ConfigurationChange(ConfigurationChange.Action.Added, "Fixture Shorts", ChangedFrom.Tv) in announced)
     }
 
     @Test
     fun `an update that drops a provider removes its Source`() = runTest {
         val service = installed()
         sites.newerVersion = true
-        sites.newerProviders = listOf("Archive Shorts (test)")
+        sites.newerProviders = listOf("Fixture Shorts")
         service.checkForUpdates()
         val announced = mutableListOf<ConfigurationChange>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { service.changes.toList(announced) }
 
-        val outcome = service.updateExtension("InternetArchive", ChangedFrom.Tv)
+        val outcome = service.updateExtension("Fixture", ChangedFrom.Tv)
 
         assertEquals(InstallOutcome.Installed(listOf(SHORTS_SOURCE).map(::SourceId)), outcome)
-        assertEquals(listOf(SHORTS_SOURCE, "internet-archive"), service().list().map { it.id.value })
-        assertTrue(ConfigurationChange(ConfigurationChange.Action.Removed, "Internet Archive (test)", ChangedFrom.Tv) in announced)
+        assertEquals(listOf(SHORTS_SOURCE), service().list().map { it.id.value })
+        assertTrue(ConfigurationChange(ConfigurationChange.Action.Removed, "Fixture Source", ChangedFrom.Tv) in announced)
     }
 
     @Test
@@ -197,7 +197,7 @@ class ExtensionUpdateTest {
         val service = installed()
         sites.newerVersion = true
         service.checkForUpdates()
-        service.updateExtension("InternetArchive", ChangedFrom.Tv)
+        service.updateExtension("Fixture", ChangedFrom.Tv)
 
         service()
 
@@ -209,7 +209,7 @@ class ExtensionUpdateTest {
     fun `updating an Extension that has no update is harmless`() = runTest {
         val service = installed()
 
-        assertEquals(InstallOutcome.Installed(listOf(EXTENSION_SOURCE).map(::SourceId)), service.updateExtension("InternetArchive", ChangedFrom.Tv))
+        assertEquals(InstallOutcome.Installed(listOf(EXTENSION_SOURCE).map(::SourceId)), service.updateExtension("Fixture", ChangedFrom.Tv))
         assertEquals(1, loader.loaded.size)
     }
 
@@ -221,7 +221,7 @@ class ExtensionUpdateTest {
 
         val outcomes = service.updateAllExtensions(ChangedFrom.Tv)
 
-        assertEquals(mapOf("InternetArchive" to InstallOutcome.Installed(listOf(EXTENSION_SOURCE).map(::SourceId))), outcomes)
+        assertEquals(mapOf("Fixture" to InstallOutcome.Installed(listOf(EXTENSION_SOURCE).map(::SourceId))), outcomes)
         assertEquals(0, service.updatesAvailable())
     }
 
@@ -232,7 +232,7 @@ class ExtensionUpdateTest {
         service.checkForUpdates()
         sites.tamperedCode = true
 
-        val outcome = service.updateExtension("InternetArchive", ChangedFrom.Tv)
+        val outcome = service.updateExtension("Fixture", ChangedFrom.Tv)
 
         assertEquals(WriteOutcome.Problem.HashMismatch, assertIs<InstallOutcome.Invalid>(outcome).problem)
         assertEquals(1, service().testExtension().installedVersion)
@@ -242,7 +242,7 @@ class ExtensionUpdateTest {
 
     @Test
     fun `updating an Extension that isn't installed is refused`() = runTest {
-        val outcome = service().updateExtension("InternetArchive", ChangedFrom.Computer)
+        val outcome = service().updateExtension("Fixture", ChangedFrom.Computer)
 
         assertEquals(WriteOutcome.Problem.UnknownExtension, assertIs<InstallOutcome.Invalid>(outcome).problem)
     }
@@ -256,11 +256,10 @@ class ExtensionUpdateTest {
         service.checkForUpdates()
 
         assertTrue(service.sources().single { it.id.value == EXTENSION_SOURCE }.updateAvailable)
-        assertFalse(service.sources().single { it.id == SourceId("internet-archive") }.updateAvailable)
     }
 
     private companion object {
-        const val EXTENSION_SOURCE = "internetarchive-internet-archive-test"
-        const val SHORTS_SOURCE = "internetarchive-archive-shorts-test"
+        const val EXTENSION_SOURCE = "fixture-fixture-source"
+        const val SHORTS_SOURCE = "fixture-fixture-shorts"
     }
 }

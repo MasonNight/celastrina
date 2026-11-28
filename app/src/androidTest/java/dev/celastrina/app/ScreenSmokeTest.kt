@@ -32,12 +32,11 @@ class ScreenSmokeTest {
         press(KeyEvent.KEYCODE_MENU)
         screen("Settings")
         press(KeyEvent.KEYCODE_DPAD_CENTER)
-        // Check a populated Sources list. The default Internet Archive Source exercises the LazyColumn's SourceId key.
-        screen("Sources", "Internet Archive")
+        screen("Sources", "No Sources. Add one to play something.")
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         screen("Add Source", "What kind of Source?")
         press(KeyEvent.KEYCODE_BACK)
-        screen("Sources", "Internet Archive")
+        screen("Sources", "No Sources. Add one to play something.")
         press(KeyEvent.KEYCODE_BACK)
         screen("Settings")
 

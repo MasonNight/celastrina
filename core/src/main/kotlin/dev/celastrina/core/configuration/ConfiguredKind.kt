@@ -3,7 +3,6 @@ package dev.celastrina.core.configuration
 import dev.celastrina.core.source.LookupOutcome.Failure.Reason
 import dev.celastrina.core.source.Source
 import dev.celastrina.core.source.SourceKind
-import dev.celastrina.core.source.internetarchive.InternetArchiveSource
 import dev.celastrina.core.source.jellyfin.MediaServerKinds
 import dev.celastrina.core.source.stremio.StremioAddon
 import dev.celastrina.core.source.stremio.StremioAddonKind
@@ -32,11 +31,6 @@ internal sealed class ConfiguredKind(val kind: SourceKind) {
     /** The saved Source [stored], ready for Lookups. */
     abstract fun source(tests: ConnectionTests, stored: StoredSource): Source
 
-    object InternetArchive : ConfiguredKind(InternetArchiveSource.Kind) {
-        override val unneededSetting = "The ${kind.name} needs no URL or login."
-        override fun source(tests: ConnectionTests, stored: StoredSource) = InternetArchiveSource(tests.http, id = stored.id, name = stored.name)
-    }
-
     /** Jellyfin or Emby, which log in with a username and password. */
     class MediaServer(kind: SourceKind) : ConfiguredKind(kind) {
         override val takesUrl get() = true
@@ -58,7 +52,7 @@ internal sealed class ConfiguredKind(val kind: SourceKind) {
     }
 
     companion object {
-        val all: List<ConfiguredKind> = listOf(InternetArchive) + MediaServerKinds.all.map(::MediaServer) + StremioAddonSource
+        val all: List<ConfiguredKind> = MediaServerKinds.all.map(::MediaServer) + StremioAddonSource
 
         /** The configured Kind whose Source Kind ID is [id], such as `jellyfin`; null for an Extension's or an unknown one. */
         fun of(id: String): ConfiguredKind? = all.find { it.kind.id == id }

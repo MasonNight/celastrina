@@ -160,12 +160,10 @@ abstract class VerifyApk : DefaultTask() {
 }
 
 /**
- * The instrumented tests' assets for loading the test Extension: the test Extension Repository Gradle builds, and the
- * Core's recordings of the sites the test Extension reaches.
+ * Packages the test Extension Repository as instrumented test assets.
  */
 abstract class ExtensionTestAssets : DefaultTask() {
     @get:InputFiles abstract val testRepository: ConfigurableFileCollection
-    @get:InputDirectory abstract val recordings: DirectoryProperty
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
     @get:Inject abstract val files: FileSystemOperations
@@ -175,10 +173,6 @@ abstract class ExtensionTestAssets : DefaultTask() {
         files.sync {
             into(outputDir)
             from(testRepository) { into("test-repository") }
-            from(recordings) {
-                include("wikidata/**", "internet-archive/**", "internet-archive-search/**")
-                into("recorded")
-            }
         }
     }
 }
@@ -190,7 +184,6 @@ val extensionTestRepository: Configuration by configurations.creating {
 
 val extensionTestAssets = tasks.register<ExtensionTestAssets>("extensionTestAssets") {
     testRepository.from(extensionTestRepository)
-    recordings.set(rootProject.layout.projectDirectory.dir("core/src/testFixtures/resources/recorded"))
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

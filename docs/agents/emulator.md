@@ -59,7 +59,7 @@ In Git Bash, put Android SDK platform-tools (`adb`) and `python3` on `PATH`.
 
 - Start with `powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\mason\.config\celastrina\start-tv-emulator.ps1`. Add `-NoWindow` for headless use.
 - In Git Bash, export `CELASTRINA_ADB_SERIAL=emulator-5554` and install the debug APK with `scripts/tv.sh install`.
-- Check playback with `scripts/tv.sh smoke <folder>`. Set `CELASTRINA_NOTORRENT_MANIFEST` to the notorrent manifest URL. Smoke clears debug app data, adds the Source again and saves screenshots in the folder.
+- Check playback with `scripts/tv.sh smoke <folder>`. It runs the fixture-based instrumented tests in disposable app installations and saves the log in that folder.
 - For configuration calls, use the [Install Runbook](../../INSTALL.md#calling-celastrina) with `content://dev.celastrina.debug.configuration`.
 - Run instrumented tests on just this emulator with `adb -s emulator-5554 shell am instrument -w -r <test package>/androidx.test.runner.AndroidJUnitRunner`.
 

@@ -61,7 +61,7 @@ fun CornerNotice(text: String) {
 /** How long a notice shows: about 6 s. */
 const val NOTICE_MILLIS = 6_000L
 
-/** "Source removed from a computer: Internet Archive". */
+/** "Source removed from a computer: Movie Night". */
 fun ConfigurationChange.notice(): String = when (action) {
     ConfigurationChange.Action.Added -> "Source added from a computer: $sourceName"
     ConfigurationChange.Action.Changed -> "Source changed from a computer: $sourceName"

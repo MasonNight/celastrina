@@ -68,7 +68,7 @@ class ExtensionRemovalTest {
 
     private suspend fun installed(): ConfigurationService = service().apply {
         assertIs<ImportOutcome.Imported>(importRepository(sites.repositoryUrl, ExtensionWarning.VERSION, ChangedFrom.Tv))
-        assertIs<InstallOutcome.Installed>(installExtension(sites.repositoryUrl, "InternetArchive", ChangedFrom.Tv))
+        assertIs<InstallOutcome.Installed>(installExtension(sites.repositoryUrl, "Fixture", ChangedFrom.Tv))
     }
 
     @Test
@@ -77,27 +77,27 @@ class ExtensionRemovalTest {
         val announced = mutableListOf<ConfigurationChange>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { service.changes.toList(announced) }
 
-        assertEquals(WriteOutcome.Ok, service.removeExtension("InternetArchive", ChangedFrom.Computer))
+        assertEquals(WriteOutcome.Ok, service.removeExtension("Fixture", ChangedFrom.Computer))
 
-        assertEquals(listOf("internet-archive"), service.list().map { it.id.value })
-        assertEquals(listOf("internet-archive"), service.sources().map { it.id.value })
+        assertEquals(emptyList(), service.list().map { it.id.value })
+        assertEquals(emptyList(), service.sources().map { it.id.value })
         assertEquals(0, service.status().extensions)
         assertFalse(service.repositories().single().extensions.single().installed)
-        assertEquals(listOf(ConfigurationChange(ConfigurationChange.Action.ExtensionRemoved, "Internet Archive (test)", ChangedFrom.Computer)), announced)
+        assertEquals(listOf(ConfigurationChange(ConfigurationChange.Action.ExtensionRemoved, "Fixture Source", ChangedFrom.Computer)), announced)
     }
 
     @Test
     fun `removing an Extension again, or one never installed, is harmless`() = runTest {
         val service = installed()
-        service.removeExtension("InternetArchive", ChangedFrom.Tv)
+        service.removeExtension("Fixture", ChangedFrom.Tv)
 
-        assertEquals(WriteOutcome.Ok, service.removeExtension("InternetArchive", ChangedFrom.Tv))
+        assertEquals(WriteOutcome.Ok, service.removeExtension("Fixture", ChangedFrom.Tv))
         assertEquals(WriteOutcome.Ok, service.removeExtension("NeverInstalled", ChangedFrom.Tv))
     }
 
     @Test
     fun `a removed Extension's code is gone after the next restart`() = runTest {
-        installed().removeExtension("InternetArchive", ChangedFrom.Tv)
+        installed().removeExtension("Fixture", ChangedFrom.Tv)
 
         service()
 
@@ -111,7 +111,7 @@ class ExtensionRemovalTest {
         val stream = Stream(sourceId = SourceId(EXTENSION_SOURCE), id = "s1", url = "https://example.org/a.mp4", delivery = Stream.Delivery.Progressive)
         failoverMemory.demote(stream)
 
-        service.removeExtension("InternetArchive", ChangedFrom.Tv)
+        service.removeExtension("Fixture", ChangedFrom.Tv)
 
         assertFalse(failoverMemory.isDemoted(stream))
     }
@@ -121,7 +121,7 @@ class ExtensionRemovalTest {
         val service = installed()
         val nothingHere = object : Source {
             override val id = SourceId(EXTENSION_SOURCE)
-            override val name = "Internet Archive (test)"
+            override val name = "Fixture Source"
             override val kind = SourceKind("Extension", setOf(IdScheme.Name), setOf(Title.Kind.Movie))
             override suspend fun lookUp(title: TitleReference) = LookupOutcome.NotAvailable
         }
@@ -130,7 +130,7 @@ class ExtensionRemovalTest {
         val title = Title(10331, Title.Kind.Movie, "Night of the Living Dead", 1968, posterUrl = null, category = null)
         assertTrue(notPlayable.isNotPlayable(title))
 
-        service.removeExtension("InternetArchive", ChangedFrom.Tv)
+        service.removeExtension("Fixture", ChangedFrom.Tv)
 
         assertFalse(notPlayable.isNotPlayable(title))
     }
@@ -138,10 +138,10 @@ class ExtensionRemovalTest {
     @Test
     fun `once removed, an Extension of the same name can come from another Repository`() = runTest {
         val service = installed()
-        service.removeExtension("InternetArchive", ChangedFrom.Tv)
+        service.removeExtension("Fixture", ChangedFrom.Tv)
         service.importRepository(sites.otherRepositoryUrl, ExtensionWarning.VERSION, ChangedFrom.Tv)
 
-        assertIs<InstallOutcome.Installed>(service.installExtension(sites.otherRepositoryUrl, "InternetArchive", ChangedFrom.Tv))
+        assertIs<InstallOutcome.Installed>(service.installExtension(sites.otherRepositoryUrl, "Fixture", ChangedFrom.Tv))
     }
 
     @Test
@@ -156,11 +156,11 @@ class ExtensionRemovalTest {
         val restarted = service()
         assertEquals(listOf(sites.otherRepositoryUrl), restarted.repositories().map { it.url })
         assertEquals(null, restarted.repository(sites.repositoryUrl))
-        assertEquals(listOf("internet-archive"), restarted.list().map { it.id.value })
+        assertEquals(emptyList(), restarted.list().map { it.id.value })
         assertEquals(0, restarted.status().extensions)
         assertEquals(
             listOf(
-                ConfigurationChange(ConfigurationChange.Action.ExtensionRemoved, "Internet Archive (test)", ChangedFrom.Computer),
+                ConfigurationChange(ConfigurationChange.Action.ExtensionRemoved, "Fixture Source", ChangedFrom.Computer),
                 ConfigurationChange(ConfigurationChange.Action.RepositoryRemoved, "Celastrina test Extensions", ChangedFrom.Computer),
             ),
             announced,
@@ -170,6 +170,6 @@ class ExtensionRemovalTest {
     }
 
     private companion object {
-        const val EXTENSION_SOURCE = "internetarchive-internet-archive-test"
+        const val EXTENSION_SOURCE = "fixture-fixture-source"
     }
 }

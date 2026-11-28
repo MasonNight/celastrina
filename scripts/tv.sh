@@ -10,7 +10,7 @@
 #   scripts/tv.sh tile-shot <out.png>   capture Your Apps & Channels, then return Home
 #   scripts/tv.sh press <key>...        press remote keys, e.g. press DPAD_CENTER BACK
 #   scripts/tv.sh screenshot [out.png]  wake the display and save a screenshot (default: tv.png)
-#   scripts/tv.sh smoke <folder>       reset the emulator app, play three Titles and save their screenshots
+#   scripts/tv.sh smoke <folder>       run the fixture-based emulator tests and save their log
 #   scripts/tv.sh log                   Celastrina's crashes, log lines and player errors since the last
 #                                       launch, plus any presses on the real remote
 #
@@ -20,7 +20,7 @@
 # CELASTRINA_ADB_SERIAL=<serial> (e.g. emulator-5554) drives that device instead of finding the TV, so agents can
 # test on an Android TV emulator and leave the household TV alone.
 #
-# Smoke requires CELASTRINA_NOTORRENT_MANIFEST and an emulator serial.
+# Smoke requires an emulator serial.
 # CELASTRINA_TV_LOCK_DIR overrides the per-serial lock directory (see docs/agents/emulator.md).
 #
 # The TV's address is remembered in ~/.config/celastrina/tv. If it doesn't answer there, the script
@@ -229,84 +229,6 @@ tile_shot() (
   echo "$out"
 )
 
-smoke_configuration_call() {
-  local serial="$1" method="$2" arg="$3" response
-  response="$(adb -s "$serial" shell content call --uri "content://$PACKAGE.configuration" --method "$method" --arg "$arg")" &&
-    [[ "$response" == *'"result":"ok"'* ]]
-}
-
-configure_smoke() {
-  local serial="$1" arg
-  arg="$(python3 -c '
-import base64, json, os
-source = dict(kind="stremio", name="notorrent", url=os.environ["CELASTRINA_NOTORRENT_MANIFEST"])
-print(base64.b64encode(json.dumps(source).encode()).decode())
-')"
-  if ! smoke_configuration_call "$serial" add "$arg"; then
-    echo "Could not configure the notorrent Source." >&2
-    return 1
-  fi
-  arg="$(printf '%s' '{"id":"internet-archive"}' | base64 | tr -d '\n')"
-  if ! smoke_configuration_call "$serial" disable "$arg"; then
-    echo "Could not disable the bundled Internet Archive Source." >&2
-    return 1
-  fi
-}
-
-wait_for_first_frame() {
-  local serial="$1" deadline=$((SECONDS + 120)) pid logs
-  pid="$(adb -s "$serial" shell pidof -s "$PACKAGE" | tr -d '\r')" || return 1
-  [[ "$pid" =~ ^[0-9]+$ ]] || return 1
-  while (( SECONDS < deadline )); do
-    logs="$(adb -s "$serial" logcat -d -s --pid="$pid" -v brief Celastrina:I AndroidRuntime:E)" || return 1
-    case "$logs" in
-      *'Failover: first frame rendered'*) return 0 ;;
-      *'Failover gave up'*|*'FATAL EXCEPTION'*) return 1 ;;
-    esac
-    sleep 2
-  done
-  return 1
-}
-
-smoke_title() {
-  local serial="$1" out="$2" title="$3" kind="$4" id="$5"
-  rm -f -- "$out" || return 1
-  echo "Playing $title"
-  if ! start_app "$serial" -S --ei "dev.celastrina.OPEN_$kind" "$id" --ez dev.celastrina.AUTO_PLAY true ||
-     ! wait_for_first_frame "$serial"; then
-    echo "$title did not reach a first frame." >&2
-    return 1
-  fi
-  echo "$title reached a first frame."
-  if ! save_screenshot "$serial" "$out"; then
-    echo "Could not save the screenshot for $title." >&2
-    return 1
-  fi
-  echo "$out"
-}
-
-smoke() {
-  local serial="$1" folder="$2" result=0 clear_result clear_status=0
-  mkdir -p "$folder"
-  clear_result="$(adb -s "$serial" shell pm clear "$PACKAGE" 2>&1)" || clear_status=$?
-  clear_result="${clear_result//$'\r'/}"
-  if (( clear_status )) || [[ $'\n'"$clear_result"$'\n' != *$'\nSuccess\n'* ]]; then
-    echo "Could not clear $PACKAGE on $serial." >&2
-    if [ -n "$clear_result" ]; then printf '%s\n' "$clear_result" >&2; fi
-    case "$clear_result" in
-      *"Unknown package: $PACKAGE"*|*[Pp]"ackage $PACKAGE not found"*|*[Pp]"ackage $PACKAGE is not installed"*)
-        echo 'Install the debug APK first.' >&2
-        ;;
-    esac
-    return 1
-  fi
-  configure_smoke "$serial"
-  smoke_title "$serial" "$folder/the-witcher-s01e01.png" "The Witcher S1E1" SERIES 71912 || result=1
-  smoke_title "$serial" "$folder/naruto-s01e01.png" "Naruto S1E1" SERIES 46260 || result=1
-  smoke_title "$serial" "$folder/the-hunger-games.png" "The Hunger Games" MOVIE 70160 || result=1
-  return "$result"
-}
-
 case "${1:-}" in
   connect) connect ;;
   apps|tile-shot)
@@ -371,11 +293,8 @@ case "${1:-}" in
     [ "$#" -eq 2 ] && [ -n "$2" ] || { echo "Usage: scripts/tv.sh smoke <folder>" >&2; exit 2; }
     [[ "${CELASTRINA_ADB_SERIAL:-}" =~ ^emulator-[0-9]+$ ]] ||
       { echo "Smoke requires an emulator serial in CELASTRINA_ADB_SERIAL." >&2; exit 2; }
-    : "${CELASTRINA_NOTORRENT_MANIFEST:?Set the notorrent manifest URL before running smoke.}"
-    require_python
-    serial="$(connect)"
-    lock_device "$serial"
-    smoke "$serial" "$2"
+    mkdir -p "$2"
+    "$REPO/scripts/emulator-check.sh" 2>&1 | tee "$2/emulator-check.log"
     ;;
   *) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 2 ;;
 esac

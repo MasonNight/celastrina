@@ -41,6 +41,15 @@ class ConfigurationService(
     private val notPlayable: NotPlayableMemory? = null,
 ) {
     private val store = ConfigurationStore(storage)
+
+    init {
+        val retired = store.retireInternetArchive()
+        if (retired.isNotEmpty()) {
+            failoverMemory?.forget(retired)
+            notPlayable?.forgetAll()
+        }
+    }
+
     private val announcements = MutableSharedFlow<ConfigurationChange>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val extensions = ExtensionSettings(store, http, appVersion, clock, logger, failoverMemory, extensionLoader, ::announce)
     private val connection = ConnectionTests(store, http, appVersion)

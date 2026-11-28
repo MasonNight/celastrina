@@ -21,3 +21,7 @@ For emulator checks or household TV access, see [On-device checks](docs/agents/e
 ## Linked machines
 
 When implementing a ticket on a linked machine, follow [Remote implementation](docs/agents/remote-implementer.md).
+
+## Private Sources
+
+For requests to add or verify a private Source on a development or household TV, read `~/.config/celastrina/private-sources/README.md` on the machine that holds the private Extension.

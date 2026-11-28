@@ -213,8 +213,8 @@ Start with [Connect](#connect). If Celastrina is already installed, do [Update](
 
 6. **Verify** with [status](#reading-status): `result` is `ok`, `app_version` is `<version>`, and `protocol_version` is
    supported.
-7. **Ask** whether they'd like to add their Sources now (their Jellyfin or Emby server, or Stremio add-ons). Celastrina
-   comes with the Internet Archive test Source, so it can play a few public-domain Movies already. On a yes, do
+7. **Ask** whether they'd like to add their Sources now (their Jellyfin or Emby server, or Stremio add-ons). A fresh
+   installation starts with an empty Sources list. On a yes, do
    [Add or change Sources](#add-or-change-sources).
 8. **Do** end with the [reminder](#ending-every-job).
 
@@ -283,11 +283,10 @@ Start with [Connect](#connect), then read [status](#reading-status): Celastrina 
 call list
 ```
 
-`sources` lists every Source in the order Celastrina asks them, each with `id`, `name`, `kind` (`internet-archive`,
-`jellyfin`, `emby`, `stremio`, or `extension` for a Source an Extension provides), `enabled`, `position` (1 is asked
+`sources` lists every Source in the order Celastrina asks them, each with `id`, `name`, `kind` (`jellyfin`, `emby`, `stremio`, or `extension` for a Source an Extension provides), `enabled`, `position` (1 is asked
 first), `test_state` (`passing`, `failing` or `untested`), `has_login`, and sometimes `problem` and `update_available`.
 Tell the person what they have in plain words, by name and in order ("You have two Sources: Home Jellyfin first, then
-the Internet Archive, which has a few public-domain Movies."). Speak of Sources by name; the IDs are yours.
+the household add-on."). Speak of Sources by name; the IDs are yours.
 
 ### 2. Find out what to change (Ask)
 
@@ -351,9 +350,9 @@ Then **Do** `call list` every 5 seconds, for up to 5 minutes, until a `jellyfin`
 TV says Quick Connect is turned off, the server's administrator can turn it on in the Jellyfin dashboard
 (**Dashboard → General → Quick Connect**), or the person can log in with the password instead.
 
-**Verify.** `add` replies `ok` with the new Source's `id`. `call list` shows it just above the Internet Archive,
-which stays last, `enabled`, `test_state` `passing` and, for Jellyfin or Emby, `has_login` `true`. Tell the person
-("Home Jellyfin is added, before the Internet Archive, and its connection test passed.").
+**Verify.** `add` replies `ok` with the new Source's `id`. `call list` shows it at the end of the order,
+`enabled`, `test_state` `passing` and, for Jellyfin or Emby, `has_login` `true`. Tell the person
+("Home Jellyfin is added and its connection test passed.").
 If the reply is `failure`, the Source is saved but failing:
 go to [A failed connection test](#a-failed-connection-test). If it's `invalid`, nothing was saved: see
 [Replies](#replies).
@@ -374,7 +373,7 @@ call update '{"id":"<id>","username":"<new username>","password":"<its password>
 ```
 
 A new username needs its password in the same call. Only Jellyfin and Emby take a username or password, only they and
-add-ons take a URL, and the Internet Archive takes only a name. **Verify** like an add: `ok`, then `call list`.
+add-ons take a URL. **Verify** like an add: `ok`, then `call list`.
 Changing a URL or login runs the connection test again; on `failure` see [A failed connection
 test](#a-failed-connection-test).
 
@@ -391,7 +390,7 @@ connection test again. **Verify** `enabled` with `call list`.
 ### 6. Change the order (Ask if unclear, then Do)
 
 Celastrina asks Sources in order and prefers Streams from earlier ones. Take the new order in the person's own words
-("the Archive last", "Home Jellyfin first, then the add-on"), map each name to its `id`, and put them first:
+("the add-on last", "Home Jellyfin first, then the add-on"), map each name to its `id`, and put them first:
 
 ```sh
 call set-order '{"ids":["<first id>","<second id>"]}'
@@ -399,7 +398,7 @@ call set-order '{"ids":["<first id>","<second id>"]}'
 
 The Sources you name go first, in that order; the rest follow in the order they were in. So "put X last" means naming
 every other Source, in their current order. If the wording could mean two orders, ask once. **Verify** with `call list`
-and read the whole order back ("Now: Home Jellyfin, then the add-on, then the Internet Archive.").
+and read the whole order back ("Now: Home Jellyfin, then the add-on.").
 
 ### 7. Remove a Source (Ask, then Do)
 
@@ -507,7 +506,7 @@ Every reply is one JSON object with `result`:
 | `missing_login` | Jellyfin and Emby need a username and a password (it may be empty), and a new username needs its password too. |
 | `name_taken` | Another Source has that name. Ask for another, or offer to change that Source instead. |
 | `repeated_source` | Your `set-order` named a Source twice. Fix the list. |
-| `unneeded_setting` | That Source Kind takes no URL or login (the Internet Archive takes neither; an add-on takes no login). Drop the field. |
+| `unneeded_setting` | This Source Kind does not take that field. Drop it. |
 | `blank_tmdb_key` | The key was empty. Ask for it again. |
 
 ## Import an Extension Repository
@@ -587,7 +586,7 @@ For each one picked, by its `name`:
 call install-extension '{"repository":"<repository url>","name":"<name>"}'
 ```
 
-`ok` replies `ids`: the Sources the Extension became, added enabled just above the Internet Archive. `failure`
+`ok` replies `ids`: the Sources the Extension became, added enabled at the end of the order. `failure`
 (with `reason` and `message`) means it isn't usable: it couldn't be downloaded (`unreachable`), or didn't load or needs
 a newer Celastrina (`source_error`). Pass the `message` on in plain words. Installing one that's already installed is harmless.
 

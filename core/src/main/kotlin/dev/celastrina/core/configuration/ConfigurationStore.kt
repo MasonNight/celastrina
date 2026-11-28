@@ -4,7 +4,6 @@ import dev.celastrina.core.catalogue.Title
 import dev.celastrina.core.extension.ListedExtension
 import dev.celastrina.core.port.Storage
 import dev.celastrina.core.source.Source
-import dev.celastrina.core.source.internetarchive.InternetArchiveSource
 import dev.celastrina.core.source.jellyfin.MediaServerLogin
 import dev.celastrina.core.source.SourceId
 import kotlinx.serialization.SerialName
@@ -32,29 +31,20 @@ internal class ConfigurationStore(val storage: Storage) {
     fun uniqueId(id: SourceId, sources: List<StoredSource>): SourceId =
         generateSequence(1) { it + 1 }.map { if (it == 1) id else SourceId("$id-$it") }.first { candidate -> sources.none { it.id == candidate } }
 
-    /**
-     * [sources] with [added] joining the order: above the Internet Archive Sources at the bottom, so the Archive, a test
-     * Source, stays last. Once the Household has moved the Archive up, or when [added] is itself an Archive, they join
-     * the end.
-     */
-    fun withAdded(sources: List<StoredSource>, added: List<StoredSource>): List<StoredSource> {
-        if (added.any { it.isArchive }) return sources + added
-        val archivesAtBottom = sources.takeLastWhile { it.isArchive }
-        return sources.dropLast(archivesAtBottom.size) + added + archivesAtBottom
-    }
-
-    private val StoredSource.isArchive get() = kind == InternetArchiveSource.Kind.id
-
     fun save(sources: List<StoredSource>) {
         storage.write(SOURCES, json.encodeToString(StoredSources.serializer(), StoredSources(sources)).encodeToByteArray())
     }
 
     fun load(): List<StoredSource> =
-        storage.read(SOURCES)?.let { json.decodeFromString<StoredSources>(it.decodeToString()).sources } ?: preinstalled()
+        storage.read(SOURCES)?.let { json.decodeFromString<StoredSources>(it.decodeToString()).sources }.orEmpty()
 
-    fun preinstalled() = listOf(
-        StoredSource(id = SourceId.of(INTERNET_ARCHIVE), name = INTERNET_ARCHIVE, kind = InternetArchiveSource.Kind.id),
-    )
+    /** Persists the upgrade before the saved Sources are exposed to callers. */
+    fun retireInternetArchive(): List<SourceId> = synchronized(lock) {
+        val sources = load()
+        val retired = sources.filter { it.kind == "internet-archive" }.map { it.id }
+        if (retired.isNotEmpty()) save(sources.filter { it.id !in retired })
+        retired
+    }
 }
 
 /** Reaches the [ConfigurationStore] as if its reads and writes were the class's own. */
@@ -67,7 +57,6 @@ internal abstract class StoreAccess(protected val store: ConfigurationStore) {
     protected fun saveExtensions(extensions: StoredExtensions) = store.saveExtensions(extensions)
     protected fun uniqueId(id: SourceId, sources: List<StoredSource>) = store.uniqueId(id, sources)
     protected fun uniqueName(name: String, sources: List<StoredSource>) = store.uniqueName(name, sources)
-    protected fun withAdded(sources: List<StoredSource>, added: List<StoredSource>) = store.withAdded(sources, added)
     protected fun login(id: SourceId) = store.login(id)
 }
 

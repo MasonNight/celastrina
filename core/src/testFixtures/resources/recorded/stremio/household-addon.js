@@ -10,14 +10,14 @@ const builder = new addonBuilder({
 	id: 'org.household.archive',
 	version: '1.0.0',
 	name: 'Household Archive',
-	description: 'Films from the household NAS and the Internet Archive',
+	description: 'Films from the household NAS',
 	resources: ['catalog', 'meta', 'stream'],
 	types: ['movie', 'series'],
 	idPrefixes: ['tt'],
 	catalogs: [{ type: 'movie', id: 'household', name: 'Household Archive' }],
 })
 
-const ia = 'https://archive.org/download/Night.Of.The.Living.Dead_1080p'
+const ia = 'https://fixture.example/download/Night.Of.The.Living.Dead_1080p'
 
 const streams = {
 	'movie:tt0063350': [
@@ -56,7 +56,7 @@ const streams = {
 		{ name: '1080p', title: '💾 1.51 GB', infoHash: '11ea02584fa6351956f35671962ab46354d99060', fileIdx: 0 },
 		{ name: 'Trailer', ytId: 'H91BxkBXttE' },
 		{ name: 'Usenet 1080p', nzbUrl: 'https://indexer.example/getnzb/notld.nzb', servers: ['nntps://news.example:563/4'] },
-		{ name: 'Free with ads', externalUrl: 'https://archive.org/details/Night.Of.The.Living.Dead_1080p' },
+		{ name: 'Free with ads', externalUrl: 'https://fixture.example/details/Night.Of.The.Living.Dead_1080p' },
 		{
 			name: 'Studio 4K',
 			url: 'https://cdn.example/notld/manifest.mpd',
@@ -67,7 +67,7 @@ const streams = {
 		{
 			name: 'Household Archive 360p',
 			description: 'Pioneer One S01E01 Earthfall',
-			url: 'https://archive.org/download/PioneerOneS01E01720pHD/Content/Pioneer.One.S01E01.REFIX.720p.x264-VODO.mp4',
+			url: 'https://fixture.example/download/PioneerOneS01E01720pHD/Content/Pioneer.One.S01E01.REFIX.720p.x264-VODO.mp4',
 		},
 	],
 	'series:tt1748166:1:2': [

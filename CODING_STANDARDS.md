@@ -8,7 +8,7 @@ Read during review. These are judgement calls; anything mechanical is enforced b
 
 ## Core and adapters
 
-- The Core reaches the outside only through its ports (`dev.celastrina.core.port`). The JSON wire formats used by TMDB, Jellyfin, Stremio and Internet Archive stay private to their adapters. Domain types use domain names and shapes.
+- The Core reaches the outside only through its ports (`dev.celastrina.core.port`). The JSON wire formats used by TMDB, Jellyfin and Stremio stay private to their adapters. Domain types use domain names and shapes.
 - Failures cross the Core's API as typed reasons (like `CatalogueUnreadable.Reason`), so screens and the configuration ContentProvider can say something specific.
 
 ## Tests

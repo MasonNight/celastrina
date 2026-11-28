@@ -13,7 +13,6 @@ import kotlin.time.Duration.Companion.hours
 internal const val SOURCES = "sources.json"
 /** Where an earlier Celastrina kept the one device ID it used for every Jellyfin and Emby Source. */
 internal const val LEGACY_DEVICE_ID = "device-id"
-internal const val INTERNET_ARCHIVE = "Internet Archive"
 internal const val EXTENSIONS = "extensions.json"
 internal const val WARNING_ACKNOWLEDGED = "extension-warning-acknowledged"
 internal const val EXTENSION_KIND = "extension"

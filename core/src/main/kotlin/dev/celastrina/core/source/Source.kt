@@ -28,7 +28,7 @@ data class SourceKind(
     /** The IDs a Source of this Kind can match a Title on; a Title needs at least one of them. */
     val idSchemes: Set<IdScheme>,
     val titleKinds: Set<Title.Kind>,
-    /** Stable, for the agent and for storage, such as `internet-archive`. */
+    /** Stable, for the agent and for storage, such as `jellyfin`. */
     val id: String = slugOf(name),
     /** How long a Lookup waits for a Source of this Kind before counting it unreachable. */
     val lookupTimeout: Duration = 8.seconds,

@@ -69,7 +69,7 @@ A provider that, given a Title (or episode), can offer Streams for it; Sources c
 _Avoid_: Provider, addon, plugin, scraper
 
 **Source Kind**:
-A type of Source that Celastrina knows how to talk to, such as Internet Archive, Jellyfin, Emby or Stremio-compatible add-on; a Household can have several Sources of the same Kind.
+A type of Source that Celastrina knows how to talk to, such as Jellyfin, Emby or Stremio-compatible add-on; a Household can have several Sources of the same Kind.
 _Avoid_: Source type, adapter, integration
 
 **Media server**:

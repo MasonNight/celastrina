@@ -54,7 +54,7 @@ class StreamChoiceTest {
     @Test
     fun `the first Source's Stream plays when it answers within 5 s, even though the second answered sooner`() = runTest {
         val movieNight = DelayedSource("movie-night", answersAfter = 4.seconds)
-        val archive = DelayedSource("internet-archive", answersAfter = 1.seconds)
+        val archive = DelayedSource("fixture-source", answersAfter = 1.seconds)
         val click = oneClick(listOf(movieNight, archive))
 
         click.at(2.seconds)
@@ -67,7 +67,7 @@ class StreamChoiceTest {
     @Test
     fun `when the first Source hasn't answered after 5 s, the best Stream so far plays`() = runTest {
         val movieNight = DelayedSource("movie-night", answersAfter = 7.seconds)
-        val archive = DelayedSource("internet-archive", answersAfter = 1.seconds)
+        val archive = DelayedSource("fixture-source", answersAfter = 1.seconds)
         val click = oneClick(listOf(movieNight, archive))
 
         click.at(5.seconds - 1.milliseconds)

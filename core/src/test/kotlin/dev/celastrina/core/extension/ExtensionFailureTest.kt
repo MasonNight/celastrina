@@ -59,7 +59,7 @@ class ExtensionFailureTest {
 
     private suspend fun ConfigurationService.install(): InstallOutcome {
         importRepository(sites.repositoryUrl, ExtensionWarning.VERSION, ChangedFrom.Computer)
-        return installExtension(sites.repositoryUrl, "InternetArchive", ChangedFrom.Computer)
+        return installExtension(sites.repositoryUrl, "Fixture", ChangedFrom.Computer)
     }
 
     private fun ConfigurationService.extensionSource() = sources().single { it.id.value == EXTENSION_SOURCE }
@@ -68,11 +68,11 @@ class ExtensionFailureTest {
     fun `an Extension that throws answers source_error, and the next Lookup works again`() = runTest {
         val service = service()
         service.install()
-        sites.archiveDown = true
+        sites.providerDown = true
 
         assertEquals(LookupOutcome.Failure(Reason.SourceError), service.extensionSource().lookUp(nightOfTheLivingDead))
 
-        sites.archiveDown = false
+        sites.providerDown = false
         assertIs<LookupOutcome.Streams>(service.extensionSource().lookUp(nightOfTheLivingDead))
     }
 
@@ -80,7 +80,7 @@ class ExtensionFailureTest {
     fun `an Extension that hangs is unreachable after 30 s`() = runTest {
         val service = service()
         service.install()
-        sites.archiveHangs = true
+        sites.providerHangs = true
 
         val answer = StreamLookup(listOf(service.extensionSource()), RecordingLogger()).lookUp(nightOfTheLivingDead).first()
 
@@ -123,7 +123,7 @@ class ExtensionFailureTest {
 
         updated.recheckExtensions()
 
-        assertEquals(listOf(EXTENSION_SOURCE, "internet-archive"), updated.list().map { it.id.value })
+        assertEquals(listOf(EXTENSION_SOURCE), updated.list().map { it.id.value })
         assertEquals(null, updated.list().first().problem)
         assertIs<LookupOutcome.Streams>(updated.extensionSource().lookUp(nightOfTheLivingDead))
     }
@@ -135,7 +135,7 @@ class ExtensionFailureTest {
 
         updated.recheckExtensions()
 
-        assertEquals(listOf("internet-archive"), updated.list().map { it.id.value })
+        assertEquals(emptyList(), updated.list().map { it.id.value })
         assertEquals(1, updated.status().extensions)
     }
 
@@ -146,7 +146,7 @@ class ExtensionFailureTest {
         val service = service()
         service.checkForUpdates(now = true)
 
-        val outcome = service.updateExtension("InternetArchive", ChangedFrom.Tv)
+        val outcome = service.updateExtension("Fixture", ChangedFrom.Tv)
 
         assertEquals(InstallOutcome.Installed(listOf(EXTENSION_SOURCE).map(::SourceId)), outcome)
         assertIs<LookupOutcome.Streams>(service.extensionSource().lookUp(nightOfTheLivingDead))
@@ -172,12 +172,12 @@ class ExtensionFailureTest {
 
         val outcome = service.install()
 
-        assertEquals(InstallOutcome.Failed(Reason.SourceError, "Internet Archive (test): Needs a newer Celastrina."), outcome)
+        assertEquals(InstallOutcome.Failed(Reason.SourceError, "Fixture Source: Needs a newer Celastrina."), outcome)
         assertEquals(1, service().status().extensions)
-        assertEquals(listOf("internet-archive"), service().list().map { it.id.value })
+        assertEquals(emptyList(), service().list().map { it.id.value })
     }
 
     private companion object {
-        const val EXTENSION_SOURCE = "internetarchive-internet-archive-test"
+        const val EXTENSION_SOURCE = "fixture-fixture-source"
     }
 }
