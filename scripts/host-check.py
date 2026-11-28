@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime, timezone
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import uuid
@@ -39,6 +40,8 @@ def main():
         command = [str(root / ('gradlew.bat' if os.name == 'nt' else 'gradlew')),
                    ':build-logic:check' if args.build_logic else 'check', '--console=plain']
         print(f'Verification log: {log_path}', flush=True)
+        # Defer ordinary termination until the child exits, keeping checkout ownership.
+        signal.signal(signal.SIGTERM, lambda signum, frame: None)
         with log_path.open('w', encoding='utf-8') as log:
             log.write(' '.join(command) + '\n')
             log.flush()

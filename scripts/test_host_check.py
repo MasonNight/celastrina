@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -40,6 +41,9 @@ class HostCheckTest(unittest.TestCase):
                 self.assertTrue((one / 'started').exists())
                 blocked = run(one)
                 self.assertEqual(blocked.returncode, 2)
+                if os.name != 'nt':
+                    first.send_signal(signal.SIGTERM)
+                    self.assertEqual(run(one).returncode, 2)
                 self.assertIn('already running', blocked.stderr)
                 self.assertEqual(run(two, '--build-logic').returncode, 7)
             finally:

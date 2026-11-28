@@ -8,6 +8,7 @@ import unittest
 SCRIPT = Path(__file__).with_name('tv.sh').resolve()
 
 
+@unittest.skipIf(os.name == "nt", "POSIX fake adb executable; shell behavior runs on Linux CI")
 class AppsCommandsTest(unittest.TestCase):
     def run_command(self, command, *, fail=False, busy=False, fail_home=False, already_open=False, asleep=False, stuck=False, delayed=False):
         with tempfile.TemporaryDirectory() as directory:

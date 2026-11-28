@@ -104,6 +104,6 @@ this entry point rather than launching concurrent Gradle commands directly. Devi
 invoke Gradle: finish host verification before starting them in the same checkout.
 
 Each acquired run retains a uniquely named log there, prints its path and output, and returns
-Gradle's exit status. Failed runs retain logs and release the lock. Interrupts wait for the child
+Gradle's exit status. Failed runs retain logs and release the lock. Interrupts and ordinary termination requests wait for the child
 to exit before releasing the lock. Do not forcibly kill the runner while Gradle is still running.
 Link the relevant log or uploaded CI artifact with the source SHA when publishing evidence.
