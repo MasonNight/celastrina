@@ -40,7 +40,7 @@ class HostCheckTest(unittest.TestCase):
                     time.sleep(.05)
                 self.assertTrue((one / 'started').exists())
                 blocked = run(one)
-                self.assertEqual(blocked.returncode, 2)
+                self.assertEqual(blocked.returncode, 2, blocked.stderr)
                 if os.name != 'nt':
                     first.send_signal(signal.SIGTERM)
                     self.assertEqual(run(one).returncode, 2)

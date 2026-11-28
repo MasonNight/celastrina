@@ -21,10 +21,8 @@ def main():
     # OS locks are released on process exit; the file itself remains for future callers.
     with (reports / 'verification.lock').open('a+b') as lock:
         lock.seek(0)
-        if not lock.read(1):
-            lock.write(b'0')
-            lock.flush()
-        lock.seek(0)
+        # Windows byte-range locks may extend beyond EOF. Avoid reading that range:
+        # a competing process's mandatory lock would reject the read before acquisition.
         try:
             if os.name == 'nt':
                 import msvcrt
