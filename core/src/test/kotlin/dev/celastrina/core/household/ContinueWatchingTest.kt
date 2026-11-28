@@ -68,7 +68,7 @@ class ContinueWatchingTest {
 
         assertEquals(120_000, episode2?.positionMillis)
         assertEquals(WorkedStream(SourceId("movie-night"), "1080"), episode2?.lastWorked)
-        assertEquals(WorkedStream(SourceId("internet-archive"), "mp4"), continueWatching().of(breakingBad(1, 3).reference)?.lastWorked)
+        assertEquals(WorkedStream(SourceId("fixture-source"), "mp4"), continueWatching().of(breakingBad(1, 3).reference)?.lastWorked)
         assertEquals(null, continueWatching().of(theMatrix.reference))
     }
 
@@ -126,6 +126,6 @@ private fun breakingBad(season: Int, episode: Int) = Watching(
 private fun stream(sourceId: String, id: String) =
     Stream(sourceId = SourceId(sourceId), id = id, url = "https://$sourceId.example/$id", delivery = Stream.Delivery.Progressive)
 
-private val archiveMp4 = stream("internet-archive", "mp4")
+private val archiveMp4 = stream("fixture-source", "mp4")
 
 private val nightly1080 = stream("movie-night", "1080")

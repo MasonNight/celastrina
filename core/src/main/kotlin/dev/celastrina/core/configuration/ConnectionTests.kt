@@ -13,7 +13,7 @@ import java.util.UUID
 
 /**
  * Tests Sources' connections and keeps what a test brings back: a Jellyfin or Emby server's login, or an add-on's
- * manifest. The Internet Archive and Extensions have nothing to test.
+ * manifest. Extensions have nothing to test.
  */
 internal class ConnectionTests(store: ConfigurationStore, val http: HttpClient, private val appVersion: String) : StoreAccess(store) {
 

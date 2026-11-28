@@ -94,7 +94,7 @@ class FailoverPlaybackTest {
     fun an_add_on_stream_that_redirects_to_hls_plays_with_the_players_user_agent() {
         // As the add-on's Stream arrives: its address says nothing of HLS.
         val stream = Stream(
-            SourceId("notorrent"), "redirect-1", "${host.url}/redirect?id=1", Stream.Delivery.Unknown,
+            SourceId("fixture"), "redirect-1", "${host.url}/redirect?id=1", Stream.Delivery.Unknown,
             headers = mapOf("Referer" to host.url),
         )
         assertCheckedPlayback(stream, Stream.Delivery.Hls, "${host.url}/hls/playlist?token=synthetic")
@@ -173,7 +173,7 @@ class FailoverPlaybackTest {
             "The working Stream never got 1 s in")
     }
 
-    private fun unknownStream(path: String) = Stream(SourceId("notorrent"), path, "${host.url}/$path", Stream.Delivery.Unknown)
+    private fun unknownStream(path: String) = Stream(SourceId("fixture"), path, "${host.url}/$path", Stream.Delivery.Unknown)
 
     private fun assertCheckedPlayback(stream: Stream, delivery: Stream.Delivery, finalUrl: String) {
         val failover = failover(stream)
@@ -217,7 +217,7 @@ class FailoverPlaybackTest {
 
     @Test
     fun a_rate_limited_stream_reports_its_http_status_to_failover() {
-        val stream = Stream(SourceId("notorrent"), "busy", "${host.url}/busy.mp4", Stream.Delivery.Progressive)
+        val stream = Stream(SourceId("fixture"), "busy", "${host.url}/busy.mp4", Stream.Delivery.Progressive)
         val failed = CountDownLatch(1)
         var failure: PlayerEvent.Failed? = null
 

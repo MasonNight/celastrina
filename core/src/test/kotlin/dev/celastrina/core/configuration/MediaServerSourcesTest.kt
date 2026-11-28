@@ -42,7 +42,7 @@ class MediaServerSourcesTest {
     private fun storedText() = dir.walk().filter { it.isFile }.joinToString("\n") { it.readText() }
 
     @Test
-    fun `adding a Jellyfin server logs in, keeps the token but never the password, and puts it above the Internet Archive`() = runTest {
+    fun `adding a Jellyfin server logs in, keeps the token but never the password, and puts it at the end of the order`() = runTest {
         val service = service()
         val announced = announcementsOf(service)
 
@@ -62,7 +62,7 @@ class MediaServerSourcesTest {
             ),
             service().list().first(),
         )
-        assertEquals(listOf("movie-night-jellyfin", "internet-archive"), service().sources().map { it.id.value })
+        assertEquals(listOf("movie-night-jellyfin"), service().sources().map { it.id.value })
         assertTrue(RecordedJellyfin.ACCESS_TOKEN in storedText())
         assertFalse(jellyfin.password in storedText(), "The password was saved")
         assertEquals(listOf(ConfigurationChange(ConfigurationChange.Action.Added, "Movie Night Jellyfin", ChangedFrom.Computer)), announced)
@@ -97,7 +97,7 @@ class MediaServerSourcesTest {
 
         assertEquals(WriteOutcome.Added(SourceId("movie-night-jellyfin")), service.add(movieNight(), ChangedFrom.Computer))
 
-        assertEquals(2, service().list().size)
+        assertEquals(1, service().list().size)
         assertEquals(emptyList(), announced)
     }
 
@@ -111,7 +111,7 @@ class MediaServerSourcesTest {
             service.add(movieNight().copy(url = "http://192.168.1.20:8096"), ChangedFrom.Computer),
         )
         assertEquals(WriteOutcome.Added(SourceId("movie-night-jellyfin-2")), service.add(movieNight().copy(name = "Movie-Night Jellyfin"), ChangedFrom.Computer))
-        assertEquals(listOf("movie-night-jellyfin", "movie-night-jellyfin-2", "internet-archive"), service().list().map { it.id.value })
+        assertEquals(listOf("movie-night-jellyfin", "movie-night-jellyfin-2"), service().list().map { it.id.value })
     }
 
     @Test
@@ -127,9 +127,9 @@ class MediaServerSourcesTest {
         refused(WriteOutcome.Problem.BadUrl, movieNight().copy(url = null))
         refused(WriteOutcome.Problem.MissingLogin, movieNight().copy(username = " "))
         refused(WriteOutcome.Problem.MissingLogin, movieNight().copy(password = null))
-        refused(WriteOutcome.Problem.UnneededSetting, NewSource(kind = "internet-archive", name = "Archive", url = jellyfin.url))
+        refused(WriteOutcome.Problem.UnneededSetting, NewSource(kind = "stremio", name = "Fixture", url = jellyfin.url, username = "unneeded"))
 
-        assertEquals(1, service().list().size)
+        assertEquals(0, service().list().size)
         assertEquals(emptyList(), jellyfin.requests)
     }
 
@@ -184,8 +184,8 @@ class MediaServerSourcesTest {
         assertEquals(WriteOutcome.Ok, service.setOrder(listOf("den-emby", "movie-night-jellyfin").map(::SourceId), ChangedFrom.Computer))
         assertEquals(WriteOutcome.Ok, service.setOrder(listOf("den-emby", "movie-night-jellyfin").map(::SourceId), ChangedFrom.Computer))
 
-        assertEquals(listOf("den-emby", "movie-night-jellyfin", "internet-archive"), service().sources().map { it.id.value })
-        assertEquals(listOf(1, 2, 3), service().list().map { it.position })
+        assertEquals(listOf("den-emby", "movie-night-jellyfin"), service().sources().map { it.id.value })
+        assertEquals(listOf(1, 2), service().list().map { it.position })
         assertEquals(listOf(ConfigurationChange(ConfigurationChange.Action.Reordered, "Den Emby", ChangedFrom.Computer)), announced)
     }
 
@@ -197,7 +197,8 @@ class MediaServerSourcesTest {
             WriteOutcome.Invalid(WriteOutcome.Problem.UnknownSource, "There's no Source with the ID plex."),
             service.setOrder(listOf("plex").map(::SourceId), ChangedFrom.Computer),
         )
-        assertEquals(WriteOutcome.Problem.RepeatedSource, (service.setOrder(listOf("internet-archive", "internet-archive").map(::SourceId), ChangedFrom.Computer) as WriteOutcome.Invalid).problem)
+        service.add(movieNight(), ChangedFrom.Computer)
+        assertEquals(WriteOutcome.Problem.RepeatedSource, (service.setOrder(listOf("movie-night-jellyfin", "movie-night-jellyfin").map(::SourceId), ChangedFrom.Computer) as WriteOutcome.Invalid).problem)
     }
 
     @Test
@@ -208,7 +209,7 @@ class MediaServerSourcesTest {
         assertEquals(WriteOutcome.Added(SourceId("kids-jellyfin")), service.add(movieNight().copy(name = "Kids Jellyfin"), ChangedFrom.Computer))
 
         assertEquals(WriteOutcome.Ok, service.enable(SourceId("movie-night-jellyfin"), ChangedFrom.Computer))
-        assertEquals(listOf(TestState.Passing, TestState.Passing), service().list().dropLast(1).map { it.testState })
+        assertEquals(listOf(TestState.Passing, TestState.Passing), service().list().map { it.testState })
     }
 
     @Test
@@ -219,7 +220,7 @@ class MediaServerSourcesTest {
         assertEquals(WriteOutcome.Ok, service.remove(SourceId("movie-night-jellyfin"), ChangedFrom.Computer))
 
         assertFalse(RecordedJellyfin.ACCESS_TOKEN in storedText(), "The login outlived its Source")
-        assertEquals(listOf("internet-archive"), service().list().map { it.id.value })
+        assertEquals(emptyList(), service().list().map { it.id.value })
     }
 
     /** Everything [service] announces from now on, as the on-screen notices would see it. */

@@ -147,10 +147,10 @@ class ConfigurationProviderTest {
     @Test
     fun arguments_that_dont_decode_are_refused_with_a_reason() {
         val notBase64 = contentCall("update", "not-base64!")
-        val notAnObject = contentCall("update", base64("""["internet-archive"]"""))
-        val nameNotAString = contentCall("update", base64("""{"id": "internet-archive", "name": 7}"""))
+        val notAnObject = contentCall("update", base64("""["fixture"]"""))
+        val nameNotAString = contentCall("update", base64("""{"id": "fixture", "name": 7}"""))
         val noId = contentCall("update", base64("""{"name": "Movie Night"}"""))
-        val unexpected = contentCall("enable", base64("""{"id": "internet-archive", "url": "https://example.org"}"""))
+        val unexpected = contentCall("enable", base64("""{"id": "fixture", "url": "https://example.org"}"""))
         val unknownCommand = contentCall("rename")
 
         listOf(notBase64, notAnObject, nameNotAString, noId, unexpected).forEach { reply ->
@@ -161,22 +161,25 @@ class ConfigurationProviderTest {
 
     @Test
     fun a_change_from_a_computer_is_announced_on_the_tv() = runBlocking {
-        val source = contentCall("list").getJSONArray("sources").optJSONObject(0)
-        assumeTrue("Celastrina Dev has no Sources to toggle", source != null)
-        val id = source!!.string("id")
-        val name = source.string("name")
-        val wasEnabled = source.getBoolean("enabled")
-        val configuration = (instrumentation.targetContext.applicationContext as CelastrinaApplication).configuration
-        val announced = mutableListOf<ConfigurationChange>()
-        val listening = launch(start = CoroutineStart.UNDISPATCHED) { configuration.changes.toList(announced) }
-
-        val toggles = if (wasEnabled) listOf("disable", "enable") else listOf("enable", "disable")
-        toggles.forEach { assertEquals("ok", contentCall(it, base64("""{"id": "$id"}""")).string("result")) }
-        withTimeout(5_000) { while (announced.size < 2) delay(50) }
-        listening.cancel()
-
-        val actions = toggles.map { if (it == "enable") ConfigurationChange.Action.Enabled else ConfigurationChange.Action.Disabled }
-        assertEquals(actions.map { ConfigurationChange(it, name, ChangedFrom.Computer) }, announced)
+        val id = "provider-test-notice"
+        val name = "Provider Test Notice"
+        val args = base64("""{"id": "$id"}""")
+        val add = base64("""{"kind": "jellyfin", "name": "$name", "url": "http://127.0.0.1:9", "username": "demo", "password": ""}""")
+        try {
+            assertEquals(id, contentCall("add", add).string("id"))
+            val configuration = (instrumentation.targetContext.applicationContext as CelastrinaApplication).configuration
+            val announced = mutableListOf<ConfigurationChange>()
+            val listening = launch(start = CoroutineStart.UNDISPATCHED) { configuration.changes.toList(announced) }
+            try {
+                assertEquals("ok", contentCall("disable", args).string("result"))
+                withTimeout(5_000) { while (announced.isEmpty()) delay(50) }
+                assertEquals(listOf(ConfigurationChange(ConfigurationChange.Action.Disabled, name, ChangedFrom.Computer)), announced)
+            } finally {
+                listening.cancel()
+            }
+        } finally {
+            contentCall("remove", args)
+        }
     }
 
     @Test

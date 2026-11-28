@@ -3,6 +3,9 @@ package dev.celastrina.core.catalogue
 import dev.celastrina.core.source.SourceId
 import dev.celastrina.core.configuration.ChangedFrom
 import dev.celastrina.core.configuration.ConfigurationService
+import dev.celastrina.core.configuration.ConfigurationStore
+import dev.celastrina.core.configuration.SOURCES
+import dev.celastrina.core.configuration.StoredSource
 import dev.celastrina.core.configuration.NewSource
 import dev.celastrina.core.configuration.SourceChanges
 import dev.celastrina.core.configuration.WriteOutcome
@@ -107,7 +110,7 @@ class NotPlayableTest {
         val before = memory.revision.value
         lookUp(nightOfTheLivingDead, LookupOutcome.NotAvailable)
         val recorded = memory.revision.value
-        configuration().disable(SourceId("internet-archive"), ChangedFrom.Tv)
+        configuration().disable(SourceId("fixture-source"), ChangedFrom.Tv)
 
         assertNotEquals(before, recorded)
         assertNotEquals(recorded, memory.revision.value)
@@ -115,29 +118,29 @@ class NotPlayableTest {
 
     @Test
     fun `adding a Source forgets every Not playable Title, so the new Source gets a fair chance`() = runTest {
-        assertSourceChangeForgets { add(NewSource(kind = "internet-archive", name = "Archive Two"), ChangedFrom.Tv) }
+        assertSourceChangeForgets { add(NewSource(kind = "stremio", name = "Second Fixture", url = "https://fixture.example/second/manifest.json"), ChangedFrom.Tv) }
     }
 
     @Test
     fun `changing a Source forgets every Not playable Title`() = runTest {
-        assertSourceChangeForgets { update(SourceId("internet-archive"), SourceChanges(name = "Archive.org"), ChangedFrom.Computer) }
+        assertSourceChangeForgets { update(SourceId("fixture-source"), SourceChanges(name = "Renamed Fixture"), ChangedFrom.Computer) }
     }
 
     @Test
     fun `disabling or enabling a Source forgets every Not playable Title`() = runTest {
-        assertSourceChangeForgets { disable(SourceId("internet-archive"), ChangedFrom.Tv) }
-        assertSourceChangeForgets { enable(SourceId("internet-archive"), ChangedFrom.Tv) }
+        assertSourceChangeForgets { disable(SourceId("fixture-source"), ChangedFrom.Tv) }
+        assertSourceChangeForgets { enable(SourceId("fixture-source"), ChangedFrom.Tv) }
     }
 
     @Test
     fun `removing a Source forgets every Not playable Title, its own results with them`() = runTest {
-        assertSourceChangeForgets { remove(SourceId("internet-archive"), ChangedFrom.Computer) }
+        assertSourceChangeForgets { remove(SourceId("fixture-source"), ChangedFrom.Computer) }
     }
 
     @Test
     fun `setting the TMDB key or reordering Sources leaves Not playable Titles remembered`() = runTest {
         val service = configuration()
-        service.add(NewSource(kind = "internet-archive", name = "Archive Two"), ChangedFrom.Tv)
+        service.add(NewSource(kind = "stremio", name = "Second Fixture", url = "https://fixture.example/second/manifest.json"), ChangedFrom.Tv)
         lookUp(nightOfTheLivingDead, LookupOutcome.NotAvailable)
 
         service.setTmdbKey("household-key", ChangedFrom.Computer)
@@ -159,11 +162,22 @@ class NotPlayableTest {
         assertFalse(NotPlayableMemory(FileStorage(dir), clock).isNotPlayable(plan9))
     }
 
-    private fun configuration() = ConfigurationService(FileStorage(dir), offline, appVersion = "1.2.3", projectTmdbKey = "", clock = clock, notPlayable = memory)
+    private fun configuration(): ConfigurationService {
+        val storage = FileStorage(dir)
+        if (storage.read(SOURCES) == null) {
+            ConfigurationStore(storage).save(
+                listOf(StoredSource(SourceId("fixture-source"), "Fixture", "stremio", url = "https://fixture.example/manifest.json")),
+            )
+        }
+        return ConfigurationService(storage, offline, appVersion = "1.2.3", projectTmdbKey = "", clock = clock, notPlayable = memory)
+    }
 
-    /** Nothing here goes online: the Internet Archive has no connection test. */
     private val offline = object : HttpClient {
-        override suspend fun get(url: String, headers: Map<String, String>): HttpResponse = error("No network in these tests: $url")
+        override suspend fun get(url: String, headers: Map<String, String>): HttpResponse {
+            check(url.startsWith("https://fixture.example/"))
+            return HttpResponse(200, """{"id":"test.fixture","name":"Fixture","version":"1.0.0","resources":["stream"],"types":["movie"],"catalogs":[]}""".encodeToByteArray())
+        }
+
         override suspend fun postJson(url: String, json: String, headers: Map<String, String>): HttpResponse = error("No network in these tests: $url")
     }
 

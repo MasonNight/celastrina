@@ -33,7 +33,6 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.io.FileNotFoundException
 import java.lang.ref.WeakReference
-import java.net.URLDecoder
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -43,8 +42,7 @@ import kotlin.test.assertIs
  * `library` and shims bundled in this build. Run against the minified release APK (`-PtestBuildType=release`), it fails
  * when R8 has renamed or removed something an Extension links against.
  *
- * It needs no network: the test Extension Repository and the sites the test Extension reaches are answered from this
- * test's assets, the test Extension Repository Gradle builds and the Core's recordings.
+ * It needs no network: the test Extension Repository and the sites the test Extension reaches are answered from the test assets and an interceptor.
  */
 @RunWith(AndroidJUnit4::class)
 class ExtensionLoadingTest {
@@ -56,10 +54,10 @@ class ExtensionLoadingTest {
     private lateinit var previousClient: OkHttpClient
 
     @Before
-    fun routeExtensionsToRecordings() {
+    fun routeExtensionsToFixture() {
         setContext(WeakReference(context.applicationContext))
         previousClient = app.baseClient
-        app.baseClient = OkHttpClient.Builder().addInterceptor(RecordedSites()).build()
+        app.baseClient = OkHttpClient.Builder().addInterceptor(FixtureSite()).build()
     }
 
     @After
@@ -72,7 +70,7 @@ class ExtensionLoadingTest {
     fun the_test_extension_opens_a_movie_by_imdb_id() = runBlocking {
         val streams = lookUp(movie("Night of the Living Dead", 1968, imdbId = "tt0063350"))
 
-        assertEquals("https://archive.org/download/Night.Of.The.Living.Dead_1080p/NightOfTheLivingDead_PS3.mp4", streams.first().url)
+        assertEquals("https://fixture.example/video/night-movie/night.mp4", streams.first().url)
         assertEquals(1080, streams.first().resolution)
     }
 
@@ -80,7 +78,7 @@ class ExtensionLoadingTest {
     fun the_test_extension_finds_a_movie_by_searching_its_title() = runBlocking {
         val streams = lookUp(movie("Murder at Midnight", 1931, imdbId = null))
 
-        assertEquals("https://archive.org/download/Murder_at_Midnight_1931/Murder_at_Midnight_1931.mp4", streams.first().url)
+        assertEquals("https://fixture.example/video/midnight-movie/midnight.mp4", streams.first().url)
     }
 
     private suspend fun lookUp(title: TitleReference) =
@@ -95,8 +93,8 @@ class ExtensionLoadingTest {
         logger = logger,
     ).run {
         assertIs<ImportOutcome.Imported>(importRepository(REPOSITORY, ExtensionWarning.VERSION, ChangedFrom.Computer))
-        assertIs<InstallOutcome.Installed>(installExtension(REPOSITORY, "InternetArchive", ChangedFrom.Computer))
-        sources().single { it.id == SourceId("internetarchive-internet-archive-test") }
+        assertIs<InstallOutcome.Installed>(installExtension(REPOSITORY, "Fixture", ChangedFrom.Computer))
+        sources().single { it.id == SourceId("fixture-fixture-source") }
     }
 
     private fun movie(title: String, year: Int, imdbId: String?) = TitleReference(
@@ -125,38 +123,19 @@ class ExtensionLoadingTest {
         override suspend fun postJson(url: String, json: String, headers: Map<String, String>) = HttpResponse(404, ByteArray(0))
     }
 
-    /**
-     * Answers the test Extension's requests to the Internet Archive and the Wikidata Query Service with the Core's
-     * recordings, picked as `RecordedExtensionSites` picks them; anything unrecorded gets HTTP 500.
-     */
-    private inner class RecordedSites : Interceptor {
-        override fun intercept(chain: Interceptor.Chain): Response {
-            val url = chain.request().url
-            val recording = when {
-                url.host == "query.wikidata.org" ->
-                    IMDB_ID.find(url.queryParameter("query").orEmpty())?.groupValues?.get(1)?.let { asset("recorded/wikidata/imdb-$it.json") }
-                        ?: asset("recorded/wikidata/no-match.json")
-                url.host == "archive.org" && url.encodedPath == "/advancedsearch.php" ->
-                    SEARCHED_TITLE.find(url.queryParameter("q").orEmpty())?.groupValues?.get(1)?.let { asset("recorded/internet-archive-search/${slug(it)}.json") }
-                url.host == "archive.org" && url.encodedPath.startsWith("/metadata/") ->
-                    asset("recorded/internet-archive/${URLDecoder.decode(url.encodedPath.removePrefix("/metadata/"), "UTF-8")}.json")
-                else -> null
-            }
-            return Response.Builder()
+    private class FixtureSite : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): Response =
+            Response.Builder()
                 .request(chain.request())
                 .protocol(Protocol.HTTP_1_1)
-                .code(if (recording != null) 200 else 500)
-                .message(if (recording != null) "OK" else "Unrecorded")
-                .body((recording ?: "Unrecorded request $url".toByteArray()).toResponseBody("application/json".toMediaType()))
+                .code(if (chain.request().url.host == "fixture.example") 200 else 500)
+                .message("Fixture")
+                .body("fixture".toResponseBody("text/plain".toMediaType()))
                 .build()
-        }
     }
 
     private companion object {
         const val REPOSITORY = "https://extensions.test/repo/repo.json"
-        val SEARCHED_TITLE = Regex("""title:\("(.*)"\)""")
-        val IMDB_ID = Regex("""wdt:P345 "(tt\d+)"""")
 
-        fun slug(title: String) = title.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }.joinToString("-")
     }
 }

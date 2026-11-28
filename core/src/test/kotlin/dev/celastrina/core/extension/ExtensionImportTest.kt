@@ -88,10 +88,10 @@ class ExtensionImportTest {
                 name = "Celastrina test Extensions",
                 extensions = listOf(
                     AvailableExtension(
-                        name = "InternetArchive",
-                        displayName = "Internet Archive (test)",
+                        name = "Fixture",
+                        displayName = "Fixture Source",
                         version = 1,
-                        description = "Public-domain and CC-licensed films from the Internet Archive.",
+                        description = "Synthetic playback fixture.",
                         authors = listOf("Celastrina"),
                         languages = listOf("en"),
                         installed = false,
@@ -130,20 +130,20 @@ class ExtensionImportTest {
     }
 
     @Test
-    fun `installing an Extension makes each provider a Source above the Internet Archive, enabled`() = runTest {
+    fun `installing an Extension makes each provider a Source at the end, enabled`() = runTest {
         val service = service()
         service.imported()
         val announced = mutableListOf<ConfigurationChange>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { service.changes.toList(announced) }
 
-        val outcome = service.installExtension(sites.repositoryUrl, "InternetArchive", ChangedFrom.Computer)
+        val outcome = service.installExtension(sites.repositoryUrl, "Fixture", ChangedFrom.Computer)
 
-        assertEquals(InstallOutcome.Installed(listOf("internetarchive-internet-archive-test").map(::SourceId)), outcome)
+        assertEquals(InstallOutcome.Installed(listOf("fixture-fixture-source").map(::SourceId)), outcome)
         val restarted = service()
         assertEquals(
             SourceSummary(
-                id = SourceId("internetarchive-internet-archive-test"),
-                name = "Internet Archive (test)",
+                id = SourceId("fixture-fixture-source"),
+                name = "Fixture Source",
                 kind = "extension",
                 enabled = true,
                 position = 1,
@@ -154,18 +154,18 @@ class ExtensionImportTest {
             ),
             restarted.list().first(),
         )
-        assertEquals(listOf("internetarchive-internet-archive-test", "internet-archive"), restarted.sources().map { it.id.value })
+        assertEquals(listOf("fixture-fixture-source"), restarted.sources().map { it.id.value })
         assertEquals(1, restarted.status().extensions)
         assertTrue(restarted.repository(sites.repositoryUrl)!!.extensions.single().installed)
-        assertEquals(listOf(ConfigurationChange(ConfigurationChange.Action.Added, "Internet Archive (test)", ChangedFrom.Computer)), announced)
+        assertEquals(listOf(ConfigurationChange(ConfigurationChange.Action.Added, "Fixture Source", ChangedFrom.Computer)), announced)
     }
 
     @Test
     fun `an Extension's Source can be renamed, but takes no URL or login`() = runTest {
         val service = service()
         service.imported()
-        service.installExtension(sites.repositoryUrl, "InternetArchive", ChangedFrom.Computer)
-        val id = SourceId("internetarchive-internet-archive-test")
+        service.installExtension(sites.repositoryUrl, "Fixture", ChangedFrom.Computer)
+        val id = SourceId("fixture-fixture-source")
 
         assertEquals(WriteOutcome.Ok, service.update(id, SourceChanges(name = "Archive films"), ChangedFrom.Tv))
         assertEquals(id to "Archive films", service().list().first().let { it.id to it.name })
@@ -179,10 +179,10 @@ class ExtensionImportTest {
     fun `installing the same Extension again is harmless`() = runTest {
         val service = service()
         service.imported()
-        val first = service.installExtension(sites.repositoryUrl, "InternetArchive", ChangedFrom.Computer)
+        val first = service.installExtension(sites.repositoryUrl, "Fixture", ChangedFrom.Computer)
 
-        assertEquals(first, service.installExtension(sites.repositoryUrl, "InternetArchive", ChangedFrom.Computer))
-        assertEquals(2, service.list().size)
+        assertEquals(first, service.installExtension(sites.repositoryUrl, "Fixture", ChangedFrom.Computer))
+        assertEquals(1, service.list().size)
     }
 
     @Test
@@ -191,10 +191,10 @@ class ExtensionImportTest {
         service.imported()
         sites.tamperedCode = true
 
-        val outcome = service.installExtension(sites.repositoryUrl, "InternetArchive", ChangedFrom.Computer)
+        val outcome = service.installExtension(sites.repositoryUrl, "Fixture", ChangedFrom.Computer)
 
         assertEquals(WriteOutcome.Problem.HashMismatch, assertIs<InstallOutcome.Invalid>(outcome).problem)
-        assertEquals(listOf("internet-archive"), service().list().map { it.id.value })
+        assertEquals(emptyList(), service().list().map { it.id.value })
         assertEquals(0, service().status().extensions)
     }
 
@@ -203,14 +203,14 @@ class ExtensionImportTest {
         val service = service()
         service.imported()
         service.imported(sites.otherRepositoryUrl)
-        service.installExtension(sites.repositoryUrl, "InternetArchive", ChangedFrom.Computer)
+        service.installExtension(sites.repositoryUrl, "Fixture", ChangedFrom.Computer)
 
-        val outcome = service.installExtension(sites.otherRepositoryUrl, "InternetArchive", ChangedFrom.Computer)
+        val outcome = service.installExtension(sites.otherRepositoryUrl, "Fixture", ChangedFrom.Computer)
 
         val refused = assertIs<InstallOutcome.Invalid>(outcome)
         assertEquals(WriteOutcome.Problem.PinnedToOtherRepository, refused.problem)
         assertTrue(sites.repositoryUrl in refused.message, refused.message)
-        assertEquals(2, service().list().size)
+        assertEquals(1, service().list().size)
         assertTrue(sites.requests.none { it.startsWith("/other/") && it.endsWith(".cs3") }, "The other Repository's code was downloaded")
     }
 
@@ -218,7 +218,7 @@ class ExtensionImportTest {
     fun `installing from a Repository that wasn't imported, or an Extension it doesn't list, is refused`() = runTest {
         val service = service()
 
-        val unimported = service.installExtension(sites.repositoryUrl, "InternetArchive", ChangedFrom.Computer)
+        val unimported = service.installExtension(sites.repositoryUrl, "Fixture", ChangedFrom.Computer)
         service.imported()
         val unlisted = service.installExtension(sites.repositoryUrl, "SomethingElse", ChangedFrom.Computer)
 

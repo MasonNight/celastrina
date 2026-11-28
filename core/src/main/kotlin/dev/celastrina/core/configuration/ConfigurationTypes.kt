@@ -45,7 +45,7 @@ data class SourceSummary(
     /** Made from the name when the Source is added; unchanged by renames. */
     val id: SourceId,
     val name: String,
-    /** The Source Kind's ID, such as `internet-archive`. */
+    /** The Source Kind's ID, such as `jellyfin`. */
     val kind: String,
     val enabled: Boolean,
     /** 1 for the Source asked about first. */

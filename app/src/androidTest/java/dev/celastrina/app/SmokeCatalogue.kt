@@ -49,10 +49,8 @@ internal class SmokeCatalogue(private val app: CelastrinaApplication, assets: As
     private val server = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
     private val sourceAddress = "http://127.0.0.1:${server.localPort}"
     private val clip = assets.open("video.mp4").use { it.readBytes() }
-    private val internetArchive = SourceId("internet-archive")
     private var sourceId: SourceId? = null
     private var configuredTmdbKey = false
-    private var disabledInternetArchive = false
     @Volatile private var serveVideo = true
     private val slowEpisodeAnswer = CountDownLatch(1)
 
@@ -65,10 +63,6 @@ internal class SmokeCatalogue(private val app: CelastrinaApplication, assets: As
         if (configuration.status().tmdbKey == TmdbKeyInUse.None) {
             assertEquals(WriteOutcome.Ok, configuration.setTmdbKey("screen-smoke-test", ChangedFrom.Tv))
             configuredTmdbKey = true
-        }
-        if (configuration.sources().any { it.id == internetArchive }) {
-            assertEquals(WriteOutcome.Ok, configuration.disable(internetArchive, ChangedFrom.Tv))
-            disabledInternetArchive = true
         }
         val source = configuration.add(NewSource("stremio", "Smoke Test Source", "$sourceAddress/manifest.json"), ChangedFrom.Tv)
         sourceId = assertIs<WriteOutcome.Added>(source).sourceId
@@ -100,7 +94,6 @@ internal class SmokeCatalogue(private val app: CelastrinaApplication, assets: As
         server.close()
         val configuration = app.configuration
         sourceId?.let { configuration.remove(it, ChangedFrom.Tv) }
-        if (disabledInternetArchive) runBlocking { configuration.enable(internetArchive, ChangedFrom.Tv) }
         if (configuredTmdbKey) configuration.clearTmdbKey(ChangedFrom.Tv)
     }
 

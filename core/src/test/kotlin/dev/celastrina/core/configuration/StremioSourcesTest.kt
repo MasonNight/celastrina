@@ -34,7 +34,7 @@ class StremioSourcesTest {
     private fun storedText() = dir.walk().filter { it.isFile }.joinToString("\n") { it.readText() }
 
     @Test
-    fun `adding an add-on by its manifest URL fetches the manifest, and puts it above the Internet Archive, which stays last`() = runTest {
+    fun `adding an add-on by its manifest URL fetches the manifest, and saves it first`() = runTest {
         val outcome = service().add(household(), ChangedFrom.Computer)
 
         assertEquals(WriteOutcome.Added(SourceId("household-archive")), outcome)
@@ -52,19 +52,18 @@ class StremioSourcesTest {
             ),
             service().list().first(),
         )
-        assertEquals(listOf("household-archive", "internet-archive"), service().list().map { it.id.value })
+        assertEquals(listOf("household-archive"), service().list().map { it.id.value })
         assertEquals(listOf("/household/manifest.json"), addons.requests)
     }
 
     @Test
-    fun `once the Household has moved the Internet Archive up, a new Source joins the end of the order`() = runTest {
+    fun `a new Source joins the end of the order`() = runTest {
         val service = service()
         service.add(household(), ChangedFrom.Computer)
-        service.setOrder(listOf(SourceId("internet-archive")), ChangedFrom.Computer)
 
         service.add(household().copy(name = "Den Add-on"), ChangedFrom.Computer)
 
-        assertEquals(listOf("internet-archive", "household-archive", "den-add-on"), service().list().map { it.id.value })
+        assertEquals(listOf("household-archive", "den-add-on"), service().list().map { it.id.value })
     }
 
     @Test
@@ -109,7 +108,7 @@ class StremioSourcesTest {
         refused(WriteOutcome.Problem.BadUrl, household().copy(url = null))
         refused(WriteOutcome.Problem.UnneededSetting, household().copy(username = "demo", password = "hunter2"))
 
-        assertEquals(1, service().list().size)
+        assertEquals(0, service().list().size)
         assertEquals(emptyList(), addons.requests)
     }
 

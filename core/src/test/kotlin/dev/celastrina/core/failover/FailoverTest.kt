@@ -48,7 +48,7 @@ class FailoverTest {
     private var sourcesAskedAgain = 0
 
     private val movieNight = TestSource("movie-night", "Movie Night Jellyfin")
-    private val archive = TestSource("internet-archive", "Internet Archive")
+    private val archive = TestSource("fixture-source", "Fixture Source")
     private val friends = TestSource("friends", "Friends' Emby")
 
     private val nightly1080 = movieNight.stream("1080", resolution = 1080)
@@ -365,7 +365,7 @@ class FailoverTest {
 
         assertEquals(
             listOf(archiveMp4, nightly1080, nightly720, archiveOgv),
-            lookup.candidates(everythingDecodes, memory, lastWorked = WorkedStream(SourceId("internet-archive"), "mp4")),
+            lookup.candidates(everythingDecodes, memory, lastWorked = WorkedStream(SourceId("fixture-source"), "mp4")),
         )
     }
 
@@ -374,7 +374,7 @@ class FailoverTest {
         val lookup = lookup(movieNight to listOf(nightly1080), archive to listOf(archiveMp4))
         playing(archiveMp4, lookup).fail()
 
-        assertEquals(listOf(nightly1080, archiveMp4), lookup.candidates(everythingDecodes, memory, lastWorked = WorkedStream(SourceId("internet-archive"), "mp4")))
+        assertEquals(listOf(nightly1080, archiveMp4), lookup.candidates(everythingDecodes, memory, lastWorked = WorkedStream(SourceId("fixture-source"), "mp4")))
     }
 
     @Test
@@ -441,7 +441,7 @@ class FailoverTest {
 
     @Test
     fun `resuming waits for the Source of the Stream that last worked, then plays that Stream`() {
-        val lastWorked = WorkedStream(SourceId("internet-archive"), "mp4")
+        val lastWorked = WorkedStream(SourceId("fixture-source"), "mp4")
 
         assertEquals(StreamChoice.Waiting, lookup(movieNight to listOf(nightly1080), archive to null).resumeChoice(everythingDecodes, memory, lastWorked, nowMillis = clock.nowMillis()))
         assertEquals(
@@ -452,8 +452,8 @@ class FailoverTest {
 
     @Test
     fun `resuming waits at most 3 s for the Source of the Stream that last worked, then plays Play's choice`() {
-        val lastWorked = WorkedStream(SourceId("internet-archive"), "mp4")
-        // The Sources were asked just now; the Internet Archive is still being asked.
+        val lastWorked = WorkedStream(SourceId("fixture-source"), "mp4")
+        // The Sources were asked just now; the Fixture Source is still being asked.
         val stillAsking = lookup(movieNight to listOf(nightly1080), archive to null)
 
         assertEquals(StreamChoice.Waiting, stillAsking.resumeChoice(everythingDecodes, memory, lastWorked, nowMillis = clock.nowMillis() + 2_999))
@@ -462,7 +462,7 @@ class FailoverTest {
 
     @Test
     fun `when the Stream that last worked is gone, resuming plays Play's choice`() {
-        val lastWorked = WorkedStream(SourceId("internet-archive"), "mp4")
+        val lastWorked = WorkedStream(SourceId("fixture-source"), "mp4")
 
         assertEquals(
             StreamChoice.Play(nightly1080),
@@ -479,7 +479,7 @@ class FailoverTest {
             StreamChoice.NothingToPlay(
                 listOf(
                     SourceSummary("Movie Night Jellyfin", SourceSummary.State.NotAvailable),
-                    SourceSummary("Internet Archive", SourceSummary.State.NotAvailable),
+                    SourceSummary("Fixture Source", SourceSummary.State.NotAvailable),
                 ),
             ),
             lookup(movieNight to LookupOutcome.NotAvailable, archive to LookupOutcome.NotAvailable).resumeChoice(everythingDecodes, memory, null, nowMillis = clock.nowMillis()),
@@ -515,7 +515,7 @@ class FailoverTest {
 
     @Test
     fun `one click plays the Stream that last worked for the episode at once`() {
-        val lastWorked = WorkedStream(SourceId("internet-archive"), "mp4")
+        val lastWorked = WorkedStream(SourceId("fixture-source"), "mp4")
 
         assertEquals(
             StreamChoice.Play(archiveMp4),
@@ -525,7 +525,7 @@ class FailoverTest {
 
     @Test
     fun `one click waits up to 5 s for the Source of the Stream that last worked, even later in the order`() {
-        val lastWorked = WorkedStream(SourceId("internet-archive"), "mp4")
+        val lastWorked = WorkedStream(SourceId("fixture-source"), "mp4")
         val archiveStillAsking = lookup(movieNight to listOf(nightly1080), archive to null)
 
         assertEquals(StreamChoice.Waiting, archiveStillAsking.oneClickChoice(everythingDecodes, memory, lastWorked, nowMillis = clock.nowMillis() + 4_999))
@@ -541,7 +541,7 @@ class FailoverTest {
             StreamChoice.NothingToPlay(
                 listOf(
                     SourceSummary("Movie Night Jellyfin", SourceSummary.State.NotAvailable),
-                    SourceSummary("Internet Archive", SourceSummary.State.LookupFailed(LookupOutcome.Failure.Reason.Unreachable)),
+                    SourceSummary("Fixture Source", SourceSummary.State.LookupFailed(LookupOutcome.Failure.Reason.Unreachable)),
                     SourceSummary("Friends' Emby", SourceSummary.State.NothingThisTvCanDecode),
                 ),
             ),
@@ -767,7 +767,7 @@ class FailoverTest {
         assertEquals(FailoverNotice.Next.Trying("Movie Night Jellyfin", 2, 3), failover.notice?.next)
 
         assertSwitchedTo(archiveMp4, failover.failUnstarted())
-        assertEquals(FailoverNotice.Next.Trying("Internet Archive", 3, 3), failover.notice?.next)
+        assertEquals(FailoverNotice.Next.Trying("Fixture Source", 3, 3), failover.notice?.next)
     }
 
     @Test
@@ -776,7 +776,7 @@ class FailoverTest {
 
         assertSwitchedTo(archiveMp4, failover.failUnstarted())
         failover.report(10.seconds, started = false)
-        assertEquals(FailoverNotice.Next.Trying("Internet Archive", 2, 2), failover.notice?.next)
+        assertEquals(FailoverNotice.Next.Trying("Fixture Source", 2, 2), failover.notice?.next)
 
         failover.on(PlayerEvent.FirstFrame)
         assertNull(failover.notice)
@@ -806,7 +806,7 @@ class FailoverTest {
         // Once playback has left the Household's choice, later Failovers are ordinary ones.
         val second = failover.fail()
         assertEquals(false, second.notice.awayFromHouseholdsChoice)
-        assertEquals(FailoverNotice.Next.Trying("Internet Archive", 3, 3), second.notice.next)
+        assertEquals(FailoverNotice.Next.Trying("Fixture Source", 3, 3), second.notice.next)
     }
 
     @Test
@@ -840,7 +840,7 @@ class FailoverTest {
 
         val waiting = failover.failAndGetStep()
         assertIs<FailoverStep.Waiting>(waiting)
-        assertEquals("Internet Archive", waiting.notice.failedSourceName)
+        assertEquals("Fixture Source", waiting.notice.failedSourceName)
         assertEquals(FailoverNotice.Next.WaitingForSources, waiting.notice.next)
 
         assertNull(failover.lookupChanged(lookup(movieNight to LookupOutcome.NotAvailable, friends to null, archive to listOf(archiveMp4))))
@@ -978,7 +978,7 @@ class FailoverTest {
         val failover = playing(nightly1080, lookup(movieNight to listOf(nightly1080, nightly720), archive to listOf(archiveMp4)))
         failover.report(40.minutes)
         failover.fail()
-        val refreshedMp4 = archiveMp4.copy(url = "https://internet-archive.example/mp4?fresh")
+        val refreshedMp4 = archiveMp4.copy(url = "https://fixture-source.example/mp4?fresh")
         val archiveNew = archive.stream("new")
 
         assertNull(failover.lookupChanged(lookup(movieNight to AskingAgain(nightly1080, nightly720), archive to AskingAgain(archiveMp4))))
@@ -1122,7 +1122,7 @@ class FailoverTest {
                 SourceSummary("Offline Server", SourceSummary.State.LookupFailed(LookupOutcome.Failure.Reason.AuthRequired)),
                 SourceSummary("Slow Add-on", SourceSummary.State.StillLooking),
                 SourceSummary(
-                    "Internet Archive",
+                    "Fixture Source",
                     SourceSummary.State.StreamsFailed(listOf(FailoverReason.Fault(PlayerFault.Network), FailoverReason.Fault(PlayerFault.Network)), notTried = 0),
                 ),
             ),
@@ -1142,7 +1142,7 @@ class FailoverTest {
         assertEquals(
             listOf(
                 SourceSummary("Movie Night Jellyfin", SourceSummary.State.StreamsFailed(listOf(FailoverReason.Fault(PlayerFault.Http(503))), notTried = 1)),
-                SourceSummary("Internet Archive", SourceSummary.State.StreamsFailed(listOf(FailoverReason.Fault(PlayerFault.Http(410))), notTried = 1)),
+                SourceSummary("Fixture Source", SourceSummary.State.StreamsFailed(listOf(FailoverReason.Fault(PlayerFault.Http(410))), notTried = 1)),
             ),
             step.sources,
         )
@@ -1160,7 +1160,7 @@ class FailoverTest {
         assertEquals(
             listOf(
                 SourceSummary("Movie Night Jellyfin", SourceSummary.State.StreamsFailed(listOf(FailoverReason.NoFirstFrame), notTried = 0)),
-                SourceSummary("Internet Archive", SourceSummary.State.StreamsFailed(List(5) { FailoverReason.NoFirstFrame }, notTried = 2)),
+                SourceSummary("Fixture Source", SourceSummary.State.StreamsFailed(List(5) { FailoverReason.NoFirstFrame }, notTried = 2)),
             ),
             step.sources,
         )

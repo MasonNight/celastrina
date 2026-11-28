@@ -38,7 +38,7 @@ class QuickConnectTest {
         val started = assertIs<QuickConnect.Waiting>(service.startQuickConnect(den()))
         assertEquals(RecordedJellyfin.QUICK_CONNECT_CODE, started.code)
         assertIs<QuickConnect.Waiting>(service.continueQuickConnect(started, ChangedFrom.Tv))
-        assertEquals(listOf("internet-archive"), service().list().map { it.id.value }, "Saved before it was approved")
+        assertEquals(emptyList(), service().list().map { it.id.value }, "Saved before it was approved")
 
         jellyfin.approveQuickConnect()
 
@@ -46,7 +46,7 @@ class QuickConnectTest {
         val den = service().list().first()
         assertEquals(Triple("den", TestState.Passing, true), Triple(den.id.value, den.testState, den.hasLogin))
         assertTrue(RecordedJellyfin.ACCESS_TOKEN in storedText())
-        assertEquals(listOf("den", "internet-archive"), service().sources().map { it.id.value })
+        assertEquals(listOf("den"), service().sources().map { it.id.value })
     }
 
     @Test
@@ -67,7 +67,7 @@ class QuickConnectTest {
             QuickConnect.Failed(Reason.AuthRequired, "Quick Connect is turned off on Den. Turn it on in the server's dashboard, or log in with a username and password."),
             service().startQuickConnect(den()),
         )
-        assertEquals(1, service().list().size)
+        assertEquals(0, service().list().size)
     }
 
     @Test
@@ -88,7 +88,7 @@ class QuickConnectTest {
             QuickConnect.Failed(Reason.AuthRequired, "The Quick Connect code for Den has expired. Start again for a new code."),
             service.continueQuickConnect(started, ChangedFrom.Tv),
         )
-        assertEquals(1, service().list().size)
+        assertEquals(0, service().list().size)
     }
 
     @Test
@@ -96,7 +96,7 @@ class QuickConnectTest {
         val service = service()
         suspend fun refused(problem: WriteOutcome.Problem, source: NewSource) =
             assertEquals(problem, ((service.startQuickConnect(source) as QuickConnect.Finished).outcome as WriteOutcome.Invalid).problem, source.toString())
-        service.add(NewSource(kind = "internet-archive", name = "Den"), ChangedFrom.Tv)
+        ConfigurationStore(FileStorage(dir)).save(listOf(StoredSource(SourceId("den"), "Den", "stremio")))
 
         refused(WriteOutcome.Problem.QuickConnectUnsupported, den(kind = "emby"))
         refused(WriteOutcome.Problem.QuickConnectUnsupported, den(kind = "stremio"))

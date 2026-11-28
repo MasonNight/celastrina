@@ -64,7 +64,7 @@ class StremioSourceTest {
 
     private val sintel = nightOfTheLivingDead.copy(tmdbId = 45745, imdbId = "tt1727587", wikidataId = null, title = "Sintel", originalTitle = "Sintel", year = 2010)
 
-    private val ia = "https://archive.org/download/Night.Of.The.Living.Dead_1080p"
+    private val ia = "https://fixture.example/download/Night.Of.The.Living.Dead_1080p"
 
     @Test
     fun `a Movie's Stream takes its quality from the Celastrina extension, whatever its name says`() = runTest {

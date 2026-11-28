@@ -60,7 +60,7 @@ fun Lookup.resumeChoice(decoders: Decoders, memory: FailoverMemory, lastWorked: 
 
 /**
  * How long resuming waits for the Source of the Stream that last worked before taking Play's choice. Story 38 asks for
- * resuming to be instant: a healthy Jellyfin, Emby or add-on on the home network, or the Internet Archive, answers well
+ * resuming to be instant: a healthy Jellyfin, Emby or add-on on the home network answers well
  * within it, while a slow Source (an Extension may take its whole 30 s) no longer holds the Household up.
  */
 val LAST_WORKED_WAIT = 3.seconds

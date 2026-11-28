@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.security.MessageDigest
 
-// The test Extension: a CloudStream `.cs3` targeting the Internet Archive, and an Extension Repository listing it. Used
+// The test Extension: a CloudStream `.cs3` with a synthetic provider, and an Extension Repository listing it. Used
 // only by automated tests; never released, recommended or imported by the runbook.
 //
 // The `.cs3` holds what CloudStream's own Gradle plugin puts in one (`manifest.json` and `classes.dex`, which Android
@@ -27,8 +27,8 @@ dependencies {
     d8(libs.r8)
 }
 
-val pluginName = "InternetArchive"
-val manifest = """{"name":"$pluginName","pluginClassName":"dev.celastrina.testextension.InternetArchivePlugin","requiresResources":false,"version":1}"""
+val pluginName = "Fixture"
+val manifest = """{"name":"$pluginName","pluginClassName":"dev.celastrina.testextension.FixturePlugin","requiresResources":false,"version":1}"""
 
 val dex by tasks.registering(JavaExec::class) {
     description = "Dexes the test Extension for Android, at Celastrina's minSdk."
@@ -72,8 +72,8 @@ val testRepository by tasks.registering {
             """{"name":"Celastrina test Extensions","description":"Only for Celastrina's automated tests.","manifestVersion":1,"pluginLists":["plugins.json"]}""",
         )
         dir.resolve("plugins.json").writeText(
-            """[{"url":"$pluginName.cs3","status":1,"version":1,"apiVersion":1,"name":"Internet Archive (test)",""" +
-                """"internalName":"$pluginName","authors":["Celastrina"],"description":"Public-domain and CC-licensed films from the Internet Archive.",""" +
+            """[{"url":"$pluginName.cs3","status":1,"version":1,"apiVersion":1,"name":"Fixture Source",""" +
+                """"internalName":"$pluginName","authors":["Celastrina"],"description":"Synthetic playback fixture.",""" +
                 """"repositoryUrl":"https://github.com/MasonNight/celastrina","tvTypes":["Movie","TvSeries"],"language":"en",""" +
                 """"iconUrl":null,"fileSize":${bytes.size},"fileHash":"sha256-$sha256"}]""",
         )

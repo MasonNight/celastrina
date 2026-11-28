@@ -45,14 +45,14 @@ class ExtensionMatchingTest {
             logger = RecordingLogger(),
         )
         service.importRepository(sites.repositoryUrl, ExtensionWarning.VERSION, ChangedFrom.Computer)
-        assertIs<InstallOutcome.Installed>(service.installExtension(sites.repositoryUrl, "InternetArchive", ChangedFrom.Computer))
-        return service.sources().single { it.id == SourceId("internetarchive-internet-archive-test") }
+        assertIs<InstallOutcome.Installed>(service.installExtension(sites.repositoryUrl, "Fixture", ChangedFrom.Computer))
+        return service.sources().single { it.id == SourceId("fixture-fixture-source") }
     }
 
     private suspend fun streamsFor(title: TitleReference): List<Stream> =
         assertIs<LookupOutcome.Streams>(extensionSource().lookUp(title)).streams
 
-    private val searches get() = sites.requests.filter { it.startsWith("/advancedsearch.php") }
+    private val searches get() = sites.requests.filter { it.startsWith("/search") }
 
     @Test
     fun `an Extension's Source plays Movies and Series and waits 30 s for an answer`() = runTest {
@@ -69,11 +69,11 @@ class ExtensionMatchingTest {
 
         assertEquals(
             Stream(
-                sourceId = SourceId("internetarchive-internet-archive-test"),
+                sourceId = SourceId("fixture-fixture-source"),
                 id = streams.first().id,
-                url = "https://archive.org/download/Night.Of.The.Living.Dead_1080p/NightOfTheLivingDead_PS3.mp4",
+                url = "https://fixture.example/video/night-movie/night.mp4",
                 delivery = Stream.Delivery.Progressive,
-                label = "NightOfTheLivingDead_PS3.mp4",
+                label = "night.mp4",
                 resolution = 1080,
             ),
             streams.first(),
@@ -106,7 +106,7 @@ class ExtensionMatchingTest {
     fun `a Movie without an IMDb ID is found by a search for its title, kind and year`() = runTest {
         val streams = streamsFor(movie("Murder at Midnight", 1931, imdbId = null))
 
-        assertEquals(listOf("https://archive.org/download/Murder_at_Midnight_1931/Murder_at_Midnight_1931.mp4"), streams.map { it.url }.take(1))
+        assertEquals(listOf("https://fixture.example/video/midnight-movie/midnight.mp4"), streams.map { it.url }.take(1))
         assertEquals(1, searches.size)
     }
 
@@ -135,16 +135,15 @@ class ExtensionMatchingTest {
 
         val streams = streamsFor(title)
 
-        assertEquals("https://archive.org/download/the-scarecrow-1920-tmdb51357/The%20Scarecrow%20%281920%29.mp4", streams.first().url)
+        assertEquals("https://fixture.example/video/scarecrow-movie/scarecrow.mp4", streams.first().url)
         assertEquals(2, searches.size)
     }
 
     @Test
-    fun `a matched item with no free licence or public-domain marking is Not available`() = runTest {
+    fun `a matched item with no streams is Not available`() = runTest {
         assertEquals(LookupOutcome.NotAvailable, extensionSource().lookUp(movie("The Quatermass Xperiment", 1955, imdbId = null)))
 
-        // The search also finds "The Quatermass Xperiment [1956] - Trailer"; only the hit named as the Title matched.
-        assertTrue("/metadata/the-quatermass-xperiment" in sites.requests, sites.requests.toString())
+        assertTrue("/metadata/quatermass-movie" in sites.requests, sites.requests.toString())
     }
 
     @Test
@@ -152,7 +151,7 @@ class ExtensionMatchingTest {
         val streams = streamsFor(pioneerOne(episode(season = 1, episode = 2, absolute = 2)))
 
         assertEquals(
-            "https://archive.org/download/pioneer.one.season1.720p.x264-vodo/Pioneer.One.S01E02.720p.x264-VODO/Pioneer.One.S01E02.720p.x264-VODO.mp4",
+            "https://fixture.example/video/pioneer-series/S01E02.mp4",
             streams.first().url,
         )
         assertTrue(streams.all { "S01E02" in it.url }, streams.joinToString { it.url })

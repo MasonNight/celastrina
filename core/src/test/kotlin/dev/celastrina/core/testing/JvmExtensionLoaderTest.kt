@@ -16,7 +16,7 @@ class JvmExtensionLoaderTest {
     lateinit var dir: File
 
     private val code by lazy {
-        File(checkNotNull(System.getProperty("celastrina.testRepository")) { "Run through Gradle: no test repository" }, "InternetArchive.cs3").readBytes()
+        File(checkNotNull(System.getProperty("celastrina.testRepository")) { "Run through Gradle: no test repository" }, "Fixture.cs3").readBytes()
     }
 
     @Test
@@ -24,13 +24,13 @@ class JvmExtensionLoaderTest {
         val codeDir = File(dir, "code")
         val loader = JvmExtensionLoader(codeDir)
         val classLoader = loader.classLoaderFor("abc", withResource(code, "providers.txt", "One\nTwo\n"))
-        val plugin = Class.forName("dev.celastrina.testextension.InternetArchivePlugin", true, classLoader)
+        val plugin = Class.forName("dev.celastrina.testextension.FixturePlugin", true, classLoader)
 
         loader.keepOnly(emptySet())
 
         assertEquals(0, codeDir.listFiles().orEmpty().size)
         // Classes and resources not yet touched still load from the deleted file's code.
-        Class.forName("dev.celastrina.testextension.InternetArchiveProvider", true, classLoader)
+        Class.forName("dev.celastrina.testextension.FixtureProvider", true, classLoader)
         assertEquals("One\nTwo\n", plugin.getResourceAsStream("/providers.txt")!!.use { it.readBytes().decodeToString() })
         assertTrue(classLoader.getResource("providers.txt") != null)
     }
