@@ -1,7 +1,22 @@
 # On-device checks
 
-Before reporting an implementation ticket done, pass the disposable runner below or
-`scripts/emulator-check.sh` against an existing device with `CELASTRINA_ADB_SERIAL` set.
+## Preflight
+
+Identify the device class before choosing a procedure.
+
+| Device class | Transport | Display | Actions and authorization |
+| --- | --- | --- | --- |
+| Disposable Android TV emulator | Windows runner / ADB test runner | Headless supported | Build, install isolated APKs, instrument and clean up automatically. |
+| Shared Android TV emulator | T3 Device panel for interactive control; ADB for builds, installs and test runners | Open the device before interactive snapshots or input | Respect the session owner and device lock. Use the disposable runner when occupied. |
+| Physical household Fire TV | Network ADB for approved shell checks; supported device tools for interactive control | Confirm awake before tile checks | Ask the maintainer for the specific household check. Wake, keys, installation and app launches require authorization for those actions. |
+
+An unavailable local emulator or Device panel says nothing about physical TV reachability.
+Identify the physical serial and transport independently. Higher-priority device-tool rules govern
+interactive control; use device_list, device_open and the returned agent-device command where supported.
+An unsupported physical-device transport is a limitation to report, not permission to switch control methods.
+
+For implementation tickets requiring device verification, pass the disposable runner below or
+`scripts/emulator-check.sh` against an existing emulator with `CELASTRINA_ADB_SERIAL` set.
 
 ## Disposable emulator on Mason-FractalNorth
 
@@ -34,7 +49,7 @@ from Git Bash. This needs the same installed SDK image but does not build or ins
 the disposable pool is idle. The SDK-free lifecycle test also checks ownership of a native Windows child;
 a Python-only child can hide Microsoft Store Python's different native-child job inheritance.
 
-## Shared emulator and household TV
+## Shared Android TV emulator
 
 For interactive work, open the `celastrina-tv2` Android TV emulator (API 28), serial `emulator-5554`, in the
 T3 Device panel. If another T3 session owns it, use a disposable emulator for automated checks or wait
@@ -51,7 +66,6 @@ In Git Bash, put Android SDK platform-tools (`adb`) and `python3` on `PATH`.
 For an existing device, run `CELASTRINA_ADB_SERIAL=emulator-5554 scripts/emulator-check.sh`.
 The script builds both debug and minified release, runs all instrumented tests for each, and removes both
 disposable app installations and their test packages. The disposable installations use their own application IDs.
-If the maintainer asks for a household TV check instead, pass that TV's serial from `scripts/tv.sh connect`.
 To reuse a minified release built on another machine, pass `--release-apks DIRECTORY`. Put
 `app-release.apk` and `app-release-androidTest.apk` there from the same build of the source under test,
 using `-PisolatedDeviceCheck=true -PtestBuildType=release`. Record the source commit with the test result.
@@ -67,13 +81,24 @@ The script still builds debug and checks package IDs and instrumentation targets
 
 Ask the maintainer before using the household TV for Fire OS behavior, hardware decoders, frame times, or the physical remote.
 
-## Fire OS launcher tiles
+## Physical household Fire TV
+
+Household checks are separate from emulator verification. A physical TV may be reachable over
+ADB while its display is asleep. Read-only status can establish transport and display state;
+leave an asleep TV unchanged until the maintainer authorizes waking it. Earlier consent for a
+completed check does not authorize new wake, remote input, installations or app launches.
+
+For an explicitly authorized instrumented check, select the physical serial from
+`scripts/tv.sh connect` and use `scripts/emulator-check.sh` only when its installation,
+test execution and cleanup are included in that authorization.
+
+### Fire OS launcher tiles
 
 For an approved household TV icon check, use `scripts/tv.sh apps` to open **Your Apps & Channels**
 without D-pad navigation. The TV display must already be awake. The launcher’s Apps button opens
 `amzn://apps/android?a_lib`, resolved on the household TV to Amazon’s built-in Apps library
 (`com.amazon.venezia/.deeplink.UriMatchActivity`); the similarly advertised `ALL_APPS` proxy does nothing
-on Fire OS 7. An already open grid keeps its current viewport. `scripts/tv.sh tile-shot <out.png>` opens that grid, waits for it to draw,
+on Fire OS 7. An already open grid keeps its current viewport. `scripts/tv.sh tile-shot <out.png>` opens that grid, polls up to ten times at one-second intervals for its resumed activity,
 saves the tiles, and returns to Home through the launcher's activity. Both commands take the device lock
-and refuse while the TV appears busy. They fail if the verified Fire OS activity cannot start;
+and refuse while the TV appears busy. They refuse an asleep or unknown display and fail if the grid never becomes foreground;
 they do not navigate with remote keys. Android TV emulators do not have this Fire OS grid.

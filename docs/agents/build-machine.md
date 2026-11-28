@@ -30,7 +30,7 @@ $sdkmanager = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
 & $sdkmanager --licenses
 & $sdkmanager "platform-tools" "platforms;android-35" "build-tools;34.0.0"
 java -version
-.\gradlew.bat :core:test :app:verifyDebugApk
+python -B scripts/host-check.py
 ```
 
 ## macOS
@@ -72,10 +72,10 @@ On macOS and Linux, install the SDK packages once, then verify from the checkout
 "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
 "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;34.0.0"
 java -version
-./gradlew :core:test :app:verifyDebugApk
+python3 -B scripts/host-check.py
 ```
 
-On all three platforms, Java should report version 17 and both Gradle tasks should pass.
+On all three platforms, Java should report version 17 and the host check should pass.
 
 ## User-level build settings
 
@@ -90,3 +90,20 @@ org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8
 Put `TMDB_API_KEY=<your key>` in the same user-level file or set the environment variable from your local secret
 store. Keep the key out of the checkout. Debug builds and the host checks work without a key. A tagged release
 build needs the key and the [release signing inputs](../release-keystore.md).
+
+
+## Serialized host verification
+
+From the checkout root, run `python -B scripts/host-check.py` (or `python3` on Unix).
+This runs root `check`, which already includes build-logic checks. For a focused iteration use
+`python -B scripts/host-check.py --build-logic`. Load the JDK/SDK environment above first.
+
+The entry point takes an OS lock under this checkout's `build/host-check/`; a competing invocation
+exits 2 immediately. Different checkouts have independent locks. Route host verification through
+this entry point rather than launching concurrent Gradle commands directly. Device runners also
+invoke Gradle: finish host verification before starting them in the same checkout.
+
+Each acquired run retains a uniquely named log there, prints its path and output, and returns
+Gradle's exit status. Failed runs retain logs and release the lock. Interrupts and ordinary termination requests wait for the child
+to exit before releasing the lock. Do not forcibly kill the runner while Gradle is still running.
+Link the relevant log or uploaded CI artifact with the source SHA when publishing evidence.

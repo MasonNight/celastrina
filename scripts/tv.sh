@@ -174,20 +174,36 @@ sys.stdout.buffer.write(data[start:])
 ' >"$out"
 }
 
-# The launcher's overflow click opens this Apps-library URI; the TV resolver identifies its component.
-open_apps() {
-  local serial="$1" response
-  # Reopening the URI resets the grid to its first row; preserve an existing tile viewport.
-  if adb -s "$serial" shell dumpsys activity activities | tr -d '\r' |
-      grep -Eq '^[[:space:]]*(mResumedActivity|ResumedActivity):.*com\.amazon\.venezia/\.grid\.AppsGridLauncherActivity'; then
-    return 0
+require_awake() {
+  if ! adb -s "$1" shell dumpsys power | tr -d '\r' | grep -Eq 'Display Power: state=ON'; then
+    echo "TV display is asleep or unknown; leave it unchanged and ask the maintainer." >&2
+    return 1
   fi
+}
+
+apps_foreground() {
+  adb -s "$1" shell dumpsys activity activities | tr -d '\r' |
+    grep -Eq '^[[:space:]]*(mResumedActivity|ResumedActivity):.*com\.amazon\.venezia/\.grid\.AppsGridLauncherActivity'
+}
+
+# The launcher's overflow click opens this Apps-library URI.
+open_apps() {
+  local serial="$1" response attempt
+  require_awake "$serial" || return 1
+  # Reopening the URI resets the viewport.
+  apps_foreground "$serial" && return 0
   if ! response="$(adb -s "$serial" shell am start -a android.intent.action.VIEW -d "amzn://apps/android?a_lib" \
       -n com.amazon.venezia/.deeplink.UriMatchActivity 2>&1)" ||
       [[ "$response" == *"Error:"* || "$response" == *"Exception"* ]]; then
     printf 'Could not open Your Apps & Channels on %s: %s\n' "$serial" "$response" >&2
     return 1
   fi
+  for attempt in {1..10}; do
+    apps_foreground "$serial" && return 0
+    sleep 1
+  done
+  echo "Timed out waiting for Apps grid on $serial" >&2
+  return 1
 }
 
 launcher_home() {
@@ -202,9 +218,11 @@ launcher_home() {
 
 tile_shot() (
   local serial="$1" out="$2"
+  require_awake "$serial" || return 1
   trap 'launcher_home "$serial" >&2' EXIT
   open_apps "$serial" || return 1
-  sleep 2
+  require_awake "$serial" || return 1
+  apps_foreground "$serial" || { echo "Apps grid lost foreground before capture" >&2; return 1; }
   save_screenshot "$serial" "$out" || return 1
   launcher_home "$serial" || return 1
   trap - EXIT
