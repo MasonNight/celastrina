@@ -17,9 +17,11 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Script tests
+        run: python -B -m unittest discover -s scripts -p 'test_*.py'
       # Unit tests, Android lint, and the debug APK's platform rules (no native code, minSdk 25, TV manifest).
       - name: Check
-        run: ./gradlew check --console=plain
+        run: python -B scripts/host-check.py
       - name: Reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -48,10 +50,10 @@ jobs:
           git ls-files --eol -- '*.bat' | ForEach-Object {
             if ($_ -notmatch '^i/lf\s+w/crlf\s') { throw "Expected CRLF in the checkout: $_" }
           }
-      - name: Test disposable emulator lifecycle without Android
-        run: python -B -m unittest discover -s scripts -p test_disposable_emulator.py
-      - name: Core tests and debug APK verification
-        run: ./gradlew.bat :core:test :app:verifyDebugApk --console=plain
+      - name: Script tests
+        run: python -B -m unittest discover -s scripts -p 'test_*.py'
+      - name: Core, build logic, source standards and debug APK verification
+        run: ./gradlew.bat :core:test :app:verifyDebugApk :build-logic:check checkCloudStreamImports checkGlossaryNames checkScreenSmokeVisits --console=plain
 
   secrets:
     runs-on: ubuntu-latest

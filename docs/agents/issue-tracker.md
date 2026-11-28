@@ -18,6 +18,23 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
 
+## Implementation freshness and completion evidence
+
+Before implementation, fetch the target remote and compare the checkout with its current base:
+`git fetch origin`, `git rev-parse HEAD origin/main`, and
+`git log --oneline --left-right HEAD...origin/main` (substitute the actual PR base for main).
+Integrate required upstream changes before starting; inspect the issue against that source.
+
+For an already-shipped stale issue, locate the merged implementation and its verification evidence.
+Record that shipped SHA and exact evidence links; close it as already shipped without manufacturing
+new local work. If evidence is missing, verify the shipped source and publish the result first.
+
+For new work, publish the source commit SHA, PR link, exact commands and outcomes, and links to
+the verification logs, CI runs or device evidence tied to that SHA before closing a completed issue.
+State platform skips and limitations. A successful launch response alone is not device evidence.
+Close after the implementation has shipped, or record explicitly why completion does not require
+a merge. Local uncommitted changes and pending checks are not completion evidence.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
