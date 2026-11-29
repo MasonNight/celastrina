@@ -69,7 +69,7 @@ sealed interface StreamToPlay {
 }
 
 /**
- * Plays the requested Stream full screen, with Media3's own controls on the remote's D-pad. When a Stream stops
+ * Plays the requested Stream full screen, with fixed Center stage controls on the remote's D-pad. When a Stream stops
  * working, Failover moves playback to the next one and a notice says so; Back leaves the player, which cancels it.
  * When Failover gives up, the error screen's Retry and Choose Stream start a new playback session here, from where
  * playback had got to. Every 10 s, and on leaving, [continueWatching] saves the position and the Stream that worked.
@@ -78,7 +78,7 @@ sealed interface StreamToPlay {
  * cancels the Lookup. When no Source has anything to play, it says what happened at each, with [onBack] and Choose Stream.
  */
 @Composable
-fun PlayerScreen(request: PlayRequest, failoverMemory: FailoverMemory, continueWatching: ContinueWatching, logger: Logger, onBack: () -> Unit) {
+fun PlayerScreen(request: PlayRequest, failoverMemory: FailoverMemory, continueWatching: ContinueWatching, logger: Logger, actions: (androidx.media3.common.Player?) -> List<PlayerAction> = { emptyList() }, onBack: () -> Unit) {
     var session by remember(request) { mutableStateOf<Session?>(null) }
     val current = session ?: when (val stream = request.stream) {
         is StreamToPlay.Chosen -> Session(request, number = 0)
@@ -91,7 +91,7 @@ fun PlayerScreen(request: PlayRequest, failoverMemory: FailoverMemory, continueW
     }
     DisposableEffect(request.lookup) { onDispose { request.lookup.cancel() } }
     key(current) {
-        PlayingStream(current.request, failoverMemory, continueWatching, logger) { chosen, startAtMillis ->
+        PlayingStream(current.request, failoverMemory, continueWatching, logger, actions) { chosen, startAtMillis ->
             session = Session(current.request.copy(stream = chosen, startAtMillis = startAtMillis), current.number + 1)
         }
     }
@@ -156,6 +156,7 @@ private fun PlayingStream(
     failoverMemory: FailoverMemory,
     continueWatching: ContinueWatching,
     logger: Logger,
+    actions: (androidx.media3.common.Player?) -> List<PlayerAction>,
     playAgain: (StreamToPlay.Chosen, startAtMillis: Long) -> Unit,
 ) {
     val context = LocalContext.current
@@ -181,12 +182,15 @@ private fun PlayingStream(
                 PlayerView(it).apply {
                     keepScreenOn = true
                     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                    requestFocus()
+                    useController = false
+                    isFocusable = false
+                    descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
                 }
             },
             update = { it.player = playback.player },
             modifier = Modifier.fillMaxSize(),
         )
+        PlayerTransport(request.title, playback.player, actions(playback.player))
         playback.notice?.let { CornerNotice(it.message()) }
     }
 }
