@@ -270,20 +270,32 @@ class FailoverPlaybackTest {
             awaitPlayer("first fixture ready") { it?.playbackState == Player.STATE_READY }
             var initial: Player? = null
             instrumentation.runOnMainSync { initial = observed; observed?.pause() }
-            fun openChooser() {
-                remote.press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
-                remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
-                remote.await("first Stream focused") { it.focusedControlWithLabel { node -> node.text?.toString()?.contains("First fixture") == true } }
+            fun awaitFocusedText(label: String) {
+                remote.await("$label focused") { root ->
+                    root.focusedControlWithLabel { it.text?.toString() == label }
+                }
             }
-            openChooser()
+            fun openFocusedChooser() {
+                remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
+                awaitFocusedText("First fixture")
+            }
+            fun openChooserFromTransport(transportLabel: String) {
+                remote.await("$transportLabel focused") { root ->
+                    root.focusedControlWithLabel { it.contentDescription?.toString() == transportLabel }
+                }
+                remote.press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+                awaitFocusedText("Choose Stream")
+                openFocusedChooser()
+            }
+            openChooserFromTransport("Play")
             remote.press(android.view.KeyEvent.KEYCODE_BACK)
+            awaitFocusedText("Choose Stream")
             awaitPlayer("cancellation preserves player and pause") { it === initial && it?.playWhenReady == false }
-            // Back restores focus to Choose Stream.
-            remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
-            remote.await("chooser reopened") { it.find { node -> node.text?.toString()?.contains("First fixture") == true } }
+            openFocusedChooser()
             // Position changes after opening: commit must read it now, rather than use an opening snapshot.
             instrumentation.runOnMainSync { observed?.seekTo(1_000) }
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+            awaitFocusedText("Second fixture")
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
             awaitPlayer("replacement ready at committed position while paused") {
                 it != null && it !== initial && it.playbackState == Player.STATE_READY && !it.playWhenReady && it.currentPosition == 1_000L
@@ -292,7 +304,7 @@ class FailoverPlaybackTest {
             awaitPlayer("replacement actually advances") { it != null && it.currentPosition >= 1_500 }
             var pausedReplacement: Player? = null
             instrumentation.runOnMainSync { pausedReplacement = observed; observed?.seekTo(500) }
-            openChooser()
+            openChooserFromTransport("Pause")
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
             awaitPlayer("playing switch advances on another player") {
                 it != null && it !== pausedReplacement && it.playWhenReady && it.currentPosition >= 800
