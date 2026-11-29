@@ -73,3 +73,4 @@ core/src/main/kotlin/dev/celastrina/core/source/jellyfin/MediaServer.kt HttpClie
 core/src/main/kotlin/dev/celastrina/core/source/stremio/StremioAddon.kt AddonSource AddonStream AddonSubtitle HttpClient Kind SourceError StremioAddon StremioAddonKind content externalUrl fileIdx format kind manifestUrl manifestUrlOf nzbUrl rawQuery request type url
 app/src/main/java/dev/celastrina/app/PlaybackMenus.kt TRACK_TYPE_AUDIO TRACK_TYPE_TEXT TRACK_TYPE_VIDEO clearOverridesOfType getTrackFormat item mediaTrackGroup requestFocus setTrackTypeDisabled type
 app/src/main/java/dev/celastrina/app/PlaybackPreferences.kt TRACK_TYPE_TEXT setTrackTypeDisabled
+app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt Kind PlayRequest kind requestFocusOnceShown scrollToItem stillUrl

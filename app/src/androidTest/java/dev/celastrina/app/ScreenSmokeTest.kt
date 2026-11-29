@@ -95,6 +95,7 @@ class ScreenSmokeTest {
                 openChooseStream()
                 press(KeyEvent.KEYCODE_DPAD_CENTER)
                 await("player with Pause initially focused") { it.focusedLabelContains("Pause") }
+                assertTrue(!lastScreen.hasLabel("Episodes"), "Movie playback must hide Episodes")
                 press(KeyEvent.KEYCODE_DPAD_LEFT)
                 await("Rewind focused") { it.focusedLabelContains("Rewind") }
                 press(KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -134,9 +135,29 @@ class ScreenSmokeTest {
         await("Series screen with the episode card focused") { it.hasLabel(SMOKE_SEASON) && it.focusedLabelContains(SMOKE_EPISODE) }
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         await("player with Pause initially focused") { it.focusedLabelContains("Pause") }
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        await("Episodes bottom action focused") { it.focusedLabelContains("Episodes") }
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        await("Up returns to Pause") { it.focusedLabelContains("Pause") }
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        await("current Episode identified and focused") { it.focusedLabelContains("Current") && it.hasLabel(SMOKE_UNPLAYABLE_EPISODE) }
         press(KeyEvent.KEYCODE_BACK)
+        await("Episodes focus restored after cancellation") { it.focusedLabelContains("Episodes") }
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        await("same playback after cancellation") { it.focusedLabelContains("Pause") }
+
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        await("current Episode focused again") { it.focusedLabelContains("Current") }
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        await("unavailable Episode focused in player") { it.focusedLabelContains(SMOKE_UNPLAYABLE_EPISODE) }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        screen("Couldn't play", "Choose Stream")
         press(KeyEvent.KEYCODE_BACK)
-        await("Series screen with the played episode card focused") { it.hasLabel(SMOKE_SEASON) && it.focusedLabelContains(SMOKE_EPISODE) }
+        await("Series screen returns to selected Episode") { it.hasLabel(SMOKE_SEASON) && it.focusedLabelContains(SMOKE_UNPLAYABLE_EPISODE) }
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        await("first Episode focused for further checks") { it.focusedLabelContains(SMOKE_EPISODE) }
     }
 
     /** From the first episode card: an episode no Source has opens the nothing-playable screen, and its Back returns. */
