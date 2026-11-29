@@ -58,3 +58,12 @@ class PublicationTest(unittest.TestCase):
     def test_exhausted_version_fails_closed(self):
         with self.assertRaises(ValueError):
             nightly.plan([], 'a' * 40, '2026-11-29', 2100001, 1)
+
+
+class RequiredPlayerGatesTest(unittest.TestCase):
+    def test_publication_emulator_filter_runs_player_regressions(self):
+        workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/release-gates.yml').read_text()
+        import re
+        selected = re.search(r'InstrumentationRunnerArguments.class=([^\s]+)', workflow).group(1).split(',')
+        self.assertIn('dev.celastrina.app.PlayerTransportTest', selected)
+        self.assertIn('dev.celastrina.app.PlaybackPreferencesTest', selected)

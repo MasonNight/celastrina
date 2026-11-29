@@ -42,12 +42,16 @@ internal fun playbackMenuActions(player: Player?, appearanceChanged: () -> Unit)
     )
 }
 
+private enum class MenuPage(val label: String) {
+    Audio("Audio"), Tracks("Tracks"), Speed("Speed"), Appearance("Appearance"), Quality("Quality"),
+}
+
 private data class MenuChoice(val label: String, val select: () -> Unit)
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun PlaybackMenu(player: Player?, preferences: PlaybackPreferences, subtitles: Boolean, appearanceChanged: () -> Unit, close: () -> Unit) {
-    var page by remember { mutableStateOf<String?>(null) }
+    var page by remember { mutableStateOf<MenuPage?>(null) }
     var choices by remember { mutableStateOf(preferences.load()) }
     var tracks by remember(player) { mutableStateOf(player?.currentTracks ?: Tracks.EMPTY) }
     DisposableEffect(player) {
@@ -70,7 +74,7 @@ private fun PlaybackMenu(player: Player?, preferences: PlaybackPreferences, subt
             val label = details.label ?: language?.let { Locale.forLanguageTag(it).displayLanguage }?.takeIf { it.isNotBlank() } ?: "Track ${trackPosition + 1}"
             MenuChoice((if (group.isTrackSelected(trackPosition)) "✓ " else "") + label + if (category == C.TRACK_TYPE_VIDEO) " ${details.height}p" else "") {
                 if (category == C.TRACK_TYPE_AUDIO) save(choices.copy(audioLanguage = language))
-                if (category == C.TRACK_TYPE_TEXT) save(choices.copy(subtitleLanguage = language))
+                if (category == C.TRACK_TYPE_TEXT) save(choices.copy(subtitles = language?.let { SubtitlePreference.Language(it) } ?: SubtitlePreference.Default))
                 player?.let {
                     it.trackSelectionParameters = it.trackSelectionParameters.buildUpon()
                         .setTrackTypeDisabled(category, false)
@@ -82,23 +86,23 @@ private fun PlaybackMenu(player: Player?, preferences: PlaybackPreferences, subt
     }
     BackHandler(page != null) { page = null }
     val options = when (page) {
-        "Audio" -> trackChoices(C.TRACK_TYPE_AUDIO)
-        "Tracks" -> listOf(MenuChoice(if (choices.subtitleLanguage == "off") "✓ Off" else "Off") {
+        MenuPage.Audio -> trackChoices(C.TRACK_TYPE_AUDIO)
+        MenuPage.Tracks -> listOf(MenuChoice(if (choices.subtitles == SubtitlePreference.Off) "✓ Off" else "Off") {
             player?.let { it.trackSelectionParameters = it.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).build() }
-            save(choices.copy(subtitleLanguage = "off"))
+            save(choices.copy(subtitles = SubtitlePreference.Off))
         }) + trackChoices(C.TRACK_TYPE_TEXT)
-        "Speed" -> playbackSpeeds.map { speed -> MenuChoice("${if (choices.speed == speed) "✓ " else ""}${speed}×") { save(choices.copy(speed = speed)) } }
-        "Appearance" -> SubtitleAppearance.entries.map { appearance -> MenuChoice("${if (choices.appearance == appearance) "✓ " else ""}${appearance.name}") { save(choices.copy(appearance = appearance)) } }
-        "Quality" -> listOf(MenuChoice("Auto") {
+        MenuPage.Speed -> playbackSpeeds.map { speed -> MenuChoice("${if (choices.speed == speed) "✓ " else ""}${speed}×") { save(choices.copy(speed = speed)) } }
+        MenuPage.Appearance -> SubtitleAppearance.entries.map { appearance -> MenuChoice("${if (choices.appearance == appearance) "✓ " else ""}${appearance.name}") { save(choices.copy(appearance = appearance)) } }
+        MenuPage.Quality -> listOf(MenuChoice("Auto") {
             player?.let { it.trackSelectionParameters = it.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO).setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE).build() }
         }) + trackChoices(C.TRACK_TYPE_VIDEO).filter { it.label.contains(Regex(" [1-9][0-9]*p$")) }
-        else -> (if (subtitles) listOf("Tracks", "Appearance") else listOf("Audio", "Speed", "Quality")).map { name -> MenuChoice(name) { page = name } }
+        null -> (if (subtitles) listOf(MenuPage.Tracks, MenuPage.Appearance) else listOf(MenuPage.Audio, MenuPage.Speed, MenuPage.Quality)).map { name -> MenuChoice(name.label) { page = name } }
     }
     val focus = remember(page) { FocusRequester() }
     Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .95f)).padding(horizontal = 80.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Text(page ?: if (subtitles) "Subtitles" else "Settings", style = MaterialTheme.typography.headlineMedium)
-        val preferred = when (page) { "Audio" -> choices.audioLanguage; "Tracks" -> choices.subtitleLanguage; else -> null }
-        if (preferred != null && preferred != "off") {
+        Text(page?.label ?: if (subtitles) "Subtitles" else "Settings", style = MaterialTheme.typography.headlineMedium)
+        val preferred = when (page) { MenuPage.Audio -> choices.audioLanguage; MenuPage.Tracks -> (choices.subtitles as? SubtitlePreference.Language)?.tag; else -> null }
+        if (preferred != null) {
             Text("Preferred language: $preferred · uses an available track when missing", style = MaterialTheme.typography.titleMedium)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {

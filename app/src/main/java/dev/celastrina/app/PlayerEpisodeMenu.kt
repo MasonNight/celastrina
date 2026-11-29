@@ -50,9 +50,9 @@ internal fun episodeActions(
             committed = true
             val current = watching.reference.episode
             val selected = episode.reference.episode
-            if (current?.season != selected?.season || current?.episode != selected?.episode) {
+            if (selected?.isSameAs(current) != true) {
                 val saved = progress.of(episode.reference)
-                val label = "S${selected!!.season} E${selected.episode} · ${episode.name}"
+                val label = episode.label()
                 play(PlayRequest(
                     StreamToPlay.ToBeChosen(saved?.lastWorked),
                     lookUp(episode.reference),
@@ -116,18 +116,19 @@ private fun EpisodeMenu(watching: Watching, catalogue: Catalogue, close: () -> U
             val loaded = episodes.orEmpty()
             if (loaded.isNotEmpty()) {
                 val current = watching.reference.episode
-                val position = loaded.indexOfFirst { it.reference.episode?.season == current?.season && it.reference.episode?.episode == current?.episode }.coerceAtLeast(0)
+                val position = loaded.indexOfFirst { it.reference.episode?.isSameAs(current) == true }.coerceAtLeast(0)
                 scrollState.scrollToItem(position)
                 episodeFocus.requestFocusOnceShown()
             }
         }
+        val initial = episodes.orEmpty().firstOrNull { it.reference.episode?.isSameAs(watching.reference.episode) == true }
+            ?: episodes.orEmpty().firstOrNull()
         LazyColumn(state = scrollState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(episodes.orEmpty(), key = { it.number }) { episode ->
                 val current = watching.reference.episode
                 val number = episode.reference.episode
-                val marker = if (current?.season == number?.season && current?.episode == number?.episode) " · Current" else ""
-                val initial = episodes.orEmpty().firstOrNull { it.reference.episode?.season == current?.season && it.reference.episode?.episode == current?.episode } ?: episodes.orEmpty().firstOrNull()
-                Button(onClick = { choose(episode) }, modifier = if (episode == initial) Modifier.focusRequester(episodeFocus) else Modifier) { Text("${episode.number}. ${episode.name}$marker") }
+                val marker = if (number?.isSameAs(current) == true) " · Current" else ""
+                Button(onClick = { choose(episode) }, modifier = if (episode == initial) Modifier.focusRequester(episodeFocus) else Modifier) { Text("${episode.label()}$marker") }
             }
         }
     }

@@ -23,7 +23,7 @@ class PlaybackPreferencesTest {
                 .setMimeType(androidx.media3.common.MimeTypes.TEXT_VTT).setLanguage("en").build())).build()
         var player: androidx.media3.exoplayer.ExoPlayer? = null
         try {
-            preferences.save(PlaybackChoices(audioLanguage = "ja", subtitleLanguage = "ja", speed = 1.25f))
+            preferences.save(PlaybackChoices(audioLanguage = "ja", subtitles = SubtitlePreference.Language("ja"), speed = 1.25f))
             repeat(3) { replacement ->
                 instrumentation.runOnMainSync {
                     player = androidx.media3.exoplayer.ExoPlayer.Builder(context).build().apply {
@@ -53,14 +53,14 @@ class PlaybackPreferencesTest {
                 }
                 assertEquals("ja", preferences.load().audioLanguage)
                 if (replacement == 0) {
-                    assertEquals("ja", preferences.load().subtitleLanguage)
-                    preferences.save(preferences.load().copy(subtitleLanguage = "en"))
+                    assertEquals(SubtitlePreference.Language("ja"), preferences.load().subtitles)
+                    preferences.save(preferences.load().copy(subtitles = SubtitlePreference.Language("en")))
                 } else if (replacement == 1) {
-                    assertEquals("en", preferences.load().subtitleLanguage)
-                    preferences.save(preferences.load().copy(subtitleLanguage = "off"))
+                    assertEquals(SubtitlePreference.Language("en"), preferences.load().subtitles)
+                    preferences.save(preferences.load().copy(subtitles = SubtitlePreference.Off))
                 }
             }
-            assertEquals("off", PlaybackPreferences(storage).load().subtitleLanguage)
+            assertEquals(SubtitlePreference.Off, PlaybackPreferences(storage).load().subtitles)
         } finally {
             instrumentation.runOnMainSync { player?.release() }
             storage.edit().clear().commit()
@@ -104,6 +104,25 @@ class PlaybackPreferencesTest {
         } finally { instrumentation.runOnMainSync { activity.finish(); player.release() } }
     }
 
+    @Test fun existing_subtitle_values_survive_reopening_and_saving() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val storage = context.getSharedPreferences("fixture-legacy-subtitles", Context.MODE_PRIVATE)
+        try {
+            for ((saved, expected) in listOf(
+                null to SubtitlePreference.Default,
+                "off" to SubtitlePreference.Off,
+                "pt-BR" to SubtitlePreference.Language("pt-BR"),
+            )) {
+                storage.edit().clear().putString("subtitles", saved).commit()
+                val choices = PlaybackPreferences(storage).load()
+                assertEquals(expected, choices.subtitles)
+                PlaybackPreferences(storage).save(choices)
+                assertEquals(expected, PlaybackPreferences(storage).load().subtitles)
+                assertEquals(saved, storage.getString("subtitles", null))
+            }
+        } finally { storage.edit().clear().commit() }
+    }
+
     @Test fun unsupported_speed_is_rejected_and_invalid_persisted_values_use_readable_defaults() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val storage = context.getSharedPreferences("fixture-invalid-preferences", Context.MODE_PRIVATE)
@@ -126,10 +145,10 @@ class PlaybackPreferencesTest {
         first.edit().clear().commit()
         second.edit().clear().commit()
         try {
-            PlaybackPreferences(first).save(PlaybackChoices(audioLanguage = "ja", subtitleLanguage = "off", speed = 1.5f, appearance = SubtitleAppearance.Large))
+            PlaybackPreferences(first).save(PlaybackChoices(audioLanguage = "ja", subtitles = SubtitlePreference.Off, speed = 1.5f, appearance = SubtitleAppearance.Large))
             val reopened = PlaybackPreferences(first).load()
             assertEquals("ja", reopened.audioLanguage)
-            assertEquals("off", reopened.subtitleLanguage)
+            assertEquals(SubtitlePreference.Off, reopened.subtitles)
             assertEquals(1.5f, reopened.speed)
             assertEquals(SubtitleAppearance.Large, reopened.appearance)
             assertEquals(PlaybackChoices(), PlaybackPreferences(second).load())

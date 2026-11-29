@@ -5,9 +5,15 @@ internal enum class SubtitleAppearance(val fraction: Float) { Small(.04f), Norma
 internal val playbackSpeeds = listOf(.5f, .75f, 1f, 1.25f, 1.5f, 2f)
 internal data class PlaybackChoices(
     val audioLanguage: String? = null,
-    val subtitleLanguage: String? = null,
+    val subtitles: SubtitlePreference = SubtitlePreference.Default,
     val speed: Float = 1f,
     val appearance: SubtitleAppearance = SubtitleAppearance.Normal,
 ) {
     init { require(speed in playbackSpeeds) { "Unsupported playback speed" } }
+}
+
+internal sealed interface SubtitlePreference {
+    data object Default : SubtitlePreference
+    data object Off : SubtitlePreference
+    data class Language(val tag: String) : SubtitlePreference
 }
