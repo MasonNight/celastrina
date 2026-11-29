@@ -95,6 +95,7 @@ class PlaybackPreferencesTest {
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
             remote.await("Off available") { it.focusedControlWithLabel { n -> n.text?.toString()?.contains("Off") == true } }
             remote.press(android.view.KeyEvent.KEYCODE_BACK)
+            remote.await("Back returns to Tracks") { it.focusedControlWithLabel { n -> n.text?.toString() == "Tracks" } }
             remote.press(android.view.KeyEvent.KEYCODE_BACK)
             remote.await("Subtitles opener restored") { it.focusedControlWithLabel { n -> n.text?.toString() == "Subtitles" } }
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)

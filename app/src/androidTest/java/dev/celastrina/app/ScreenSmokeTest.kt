@@ -91,7 +91,7 @@ class ScreenSmokeTest {
                     await("Movie card focused") { it.focusedLabelContains(SMOKE_MOVIE) }
                     press(KeyEvent.KEYCODE_DPAD_CENTER)
                 }
-                screen(SMOKE_MOVIE, "Choose Stream")
+                screen(SMOKE_MOVIE, "Choose Stream", "Watchlist")
                 openChooseStream()
                 press(KeyEvent.KEYCODE_DPAD_CENTER)
                 await("player with Pause initially focused") { it.focusedLabelContains("Pause") }
@@ -107,9 +107,9 @@ class ScreenSmokeTest {
                 press(KeyEvent.KEYCODE_DPAD_UP)
                 await("revealing controls preserves pause") { it.focusedLabelContains("Play") }
                 press(KeyEvent.KEYCODE_BACK)
-
+                await("controls hidden again before leaving playback") { !it.hasLabel("Rewind") }
                 press(KeyEvent.KEYCODE_BACK)
-                screen(SMOKE_MOVIE, "Choose Stream")
+                screen(SMOKE_MOVIE, "Choose Stream", "Watchlist")
                 catalogue.stopServingVideo()
                 openChooseStream()
                 press(KeyEvent.KEYCODE_DPAD_CENTER)

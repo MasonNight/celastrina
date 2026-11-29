@@ -4,16 +4,10 @@ import android.content.Intent
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicLong
 
@@ -23,18 +17,19 @@ import java.util.concurrent.atomic.AtomicLong
 class PlayerTransportTest {
     @Test fun every_bottom_action_returns_Up_to_Play_and_menu_Back_restores_its_opener() {
         withTransport { remote, _, _ ->
-            for (index in 0..2) {
+            listOf("Choose Stream", "Subtitles", "Settings").forEachIndexed { index, action ->
                 remote.press(KeyEvent.KEYCODE_DPAD_DOWN)
                 repeat(index) { remote.press(KeyEvent.KEYCODE_DPAD_RIGHT) }
-                remote.await("action $index focused") { it.focusedControlWithLabel { n -> n.text?.toString() == "Action $index" } }
+                focusedText(remote, action)
                 remote.press(KeyEvent.KEYCODE_DPAD_UP)
                 focused(remote, "Pause")
             }
             remote.press(KeyEvent.KEYCODE_DPAD_DOWN)
+            remote.press(KeyEvent.KEYCODE_DPAD_RIGHT)
             remote.press(KeyEvent.KEYCODE_DPAD_CENTER)
-            remote.await("only menu option focused") { it.focusedControlWithLabel { n -> n.text?.toString() == "Menu option" } }
+            focusedText(remote, "Tracks")
             remote.press(KeyEvent.KEYCODE_BACK)
-            remote.await("opener restored") { it.focusedControlWithLabel { n -> n.text?.toString() == "Action 0" } }
+            focusedText(remote, "Subtitles")
             remote.press(KeyEvent.KEYCODE_BACK)
             hidden(remote)
             remote.press(KeyEvent.KEYCODE_DPAD_CENTER)
@@ -53,10 +48,12 @@ class PlayerTransportTest {
             time.set(20_000)
             focused(remote, "Play")
             remote.press(KeyEvent.KEYCODE_DPAD_DOWN)
+            remote.press(KeyEvent.KEYCODE_DPAD_RIGHT)
             remote.press(KeyEvent.KEYCODE_DPAD_CENTER)
+            focusedText(remote, "Tracks")
             remote.press(KeyEvent.KEYCODE_MEDIA_PLAY)
             time.set(40_000)
-            remote.await("menu remains visible") { it.focusedControlWithLabel { n -> n.text?.toString() == "Menu option" } }
+            focusedText(remote, "Tracks")
             Unit
         }
     }
@@ -101,6 +98,9 @@ class PlayerTransportTest {
     private fun focused(remote: Remote, label: String) = remote.await("$label focused") {
         it.focusedControlWithLabel { n -> n.contentDescription?.toString()?.contains(label) == true }
     }
+    private fun focusedText(remote: Remote, label: String) = remote.await("$label focused") {
+        it.focusedControlWithLabel { n -> n.text?.toString() == label }
+    }
     private fun hidden(remote: Remote) = remote.await("controls hidden") {
         if (it.find { n -> n.contentDescription?.toString()?.contains("Rewind") == true } == null) it else null
     }
@@ -118,15 +118,11 @@ class PlayerTransportTest {
             instrumentation.runOnMainSync {
                 player = ExoPlayer.Builder(context).build().apply { playWhenReady = true }
                 releasePlayer = { player.release() }
+                val request = PlayRequest(StreamToPlay.ToBeChosen(null), TitleLookup(MutableStateFlow(null), {}, {}), "Fixture Title")
+                val streamAction = chooseStreamAction(request) {}
                 activity.setContent {
                     MaterialTheme {
-                        PlayerTransport("Fixture Title", player, (0..2).map { index ->
-                            PlayerAction("$index", "Action $index") { close ->
-                                val focus = remember { FocusRequester() }
-                                LaunchedEffect(Unit) { focus.requestFocus() }
-                                Button(onClick = close, modifier = Modifier.focusRequester(focus)) { Text("Menu option") }
-                            }
-                        }, time::get)
+                        PlayerTransport(request.title, player, listOf(streamAction) + playbackMenuActions(player) {}, time::get)
                     }
                 }
             }
