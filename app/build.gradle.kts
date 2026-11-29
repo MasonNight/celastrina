@@ -36,6 +36,7 @@ val releaseVersion: ReleaseVersion? = providers.gradleProperty("releaseTag").orN
 // Published Nightly uses the debug identity with persistent signing, never the local debug key.
 val nightlyVersion = providers.gradleProperty("nightlyVersion").orNull
 val nightlyCode = providers.gradleProperty("nightlyCode").orNull?.toIntOrNull()
+require((nightlyVersion == null) == (nightlyCode == null)) { "Pass nightlyVersion and nightlyCode together" }
 if (nightlyVersion != null) {
     require(releaseVersion == null && !providers.gradleProperty("isolatedDeviceCheck").getOrElse("false").toBoolean())
     require(Regex("""\d{4}-\d{2}-\d{2}\.[1-9]\d*-[0-9a-f]{12}""").matches(nightlyVersion))

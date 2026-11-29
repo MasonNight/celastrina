@@ -14,8 +14,8 @@ SHA-256 reported by scripts/verify-apk-signature.sh. Back up the key and passwor
 securely; never generate a new key per CI run. Missing inputs fail before release
 creation. Do not copy the stable signing key into this channel.
 
-As inspected during #79 implementation, only the release environment exists;
-Nightly credentials and certificate pin still require provisioning. No secret
+The nightly environment was created during #79 implementation with a main-only
+branch policy. Nightly credentials and certificate pin still require provisioning. No secret
 values were read or printed and no release was published.
 
 The APK is the debug variant with dev.celastrina.debug / Celastrina Nightly

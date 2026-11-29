@@ -40,3 +40,21 @@ class PublicationTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 nightly.publish(dict(tag='tag', sha='sha', code=1, version='version'), Path('build/app.apk'), gh)
             self.assertFalse(any('delete' in call or 'api' in call for call in calls))
+
+    def test_success_finalizes_before_retention(self):
+        calls = []
+        def gh(*args):
+            calls.append(args)
+            if args[0] == 'api':
+                return __import__('json').dumps([[dict(
+                    tag_name=f'nightly-2026-11-29-{n}-aaaaaaaaaaaa',
+                    prerelease=True, draft=False) for n in range(1, 32)]])
+            return ''
+        nightly.publish(dict(tag='tag', sha='sha', code=32, version='version'), Path('dist/app.apk'), gh)
+        self.assertEqual(calls[-1], ('release', 'delete', 'nightly-2026-11-29-1-aaaaaaaaaaaa',
+                                    '--cleanup-tag', '--yes'))
+        self.assertEqual(calls[1], ('release', 'edit', 'tag', '--draft=false', '--prerelease', '--latest=false'))
+
+    def test_exhausted_version_fails_closed(self):
+        with self.assertRaises(ValueError):
+            nightly.plan([], 'a' * 40, '2026-11-29', 2100001, 1)
