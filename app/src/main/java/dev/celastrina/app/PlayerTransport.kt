@@ -3,6 +3,7 @@ package dev.celastrina.app
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +60,7 @@ internal fun PlayerTransport(
     actions: List<PlayerAction> = emptyList(),
     nowMillis: () -> Long = SystemClock::uptimeMillis,
 ) {
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val controls = remember { PlayerControls(nowMillis()) }
     val visible by controls.visibility.collectAsState()
     var playing by remember { mutableStateOf(player?.playWhenReady == true) }
@@ -114,7 +116,11 @@ internal fun PlayerTransport(
     }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
         val key = event.nativeKeyEvent
-        if (key.keyCode == KeyEvent.KEYCODE_BACK) return@onPreviewKeyEvent false
+        if (key.keyCode == KeyEvent.KEYCODE_BACK && backDispatcher != null) {
+            // Consume both key phases so the focused view cannot clear focus instead of closing a menu.
+            if (key.action == KeyEvent.ACTION_UP) backDispatcher.onBackPressed()
+            return@onPreviewKeyEvent true
+        }
         if (key.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
         controls.input(nowMillis())
         when (key.keyCode) {

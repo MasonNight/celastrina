@@ -273,7 +273,7 @@ class FailoverPlaybackTest {
             fun openChooser() {
                 remote.press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
                 remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
-                remote.await("first Stream focused") { it.find { node -> node.isFocused && node.text?.toString()?.contains("First fixture") == true } }
+                remote.await("first Stream focused") { it.focusedControlWithLabel { node -> node.text?.toString()?.contains("First fixture") == true } }
             }
             openChooser()
             remote.press(android.view.KeyEvent.KEYCODE_BACK)

@@ -41,6 +41,12 @@ internal fun AccessibilityNodeInfo.find(matches: (AccessibilityNodeInfo) -> Bool
     return null
 }
 
+/** A focused actionable control can expose its label on a child; a focused root cannot. */
+internal fun AccessibilityNodeInfo.focusedControlWithLabel(matches: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? =
+    find { control ->
+        control.isFocused && (control.isClickable || control.isLongClickable) && control.find(matches) != null
+    }
+
 /** Every visible node with a label or focus, as `*text|description@bounds`, a star marking focus. */
 internal fun AccessibilityNodeInfo.describe(): String = buildList {
     fun visit(node: AccessibilityNodeInfo) {

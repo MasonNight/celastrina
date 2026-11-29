@@ -88,21 +88,21 @@ class PlaybackPreferencesTest {
                 }
             }
             val remote = Remote(instrumentation)
-            remote.await("Play focused") { it.find { n -> n.isFocused && n.contentDescription?.toString()?.contains("Play") == true } }
+            remote.await("Play focused") { it.focusedControlWithLabel { n -> n.contentDescription?.toString()?.contains("Play") == true } }
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
-            remote.await("Subtitles tracks focused") { it.find { n -> n.isFocused && n.text?.toString() == "Tracks" } }
+            remote.await("Subtitles tracks focused") { it.focusedControlWithLabel { n -> n.text?.toString() == "Tracks" } }
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
-            remote.await("Off available") { it.find { n -> n.isFocused && n.text?.toString()?.contains("Off") == true } }
+            remote.await("Off available") { it.focusedControlWithLabel { n -> n.text?.toString()?.contains("Off") == true } }
             remote.press(android.view.KeyEvent.KEYCODE_BACK)
             remote.press(android.view.KeyEvent.KEYCODE_BACK)
-            remote.await("Subtitles opener restored") { it.find { n -> n.isFocused && n.text?.toString() == "Subtitles" } }
+            remote.await("Subtitles opener restored") { it.focusedControlWithLabel { n -> n.text?.toString() == "Subtitles" } }
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
-            remote.await("Settings audio focused") { it.find { n -> n.isFocused && n.text?.toString() == "Audio" } }
+            remote.await("Settings audio focused") { it.focusedControlWithLabel { n -> n.text?.toString() == "Audio" } }
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
-            remote.await("Bounded speed choices focused") { it.find { n -> n.isFocused && n.text?.toString()?.contains("0.5") == true } }
+            remote.await("Bounded speed choices focused") { it.focusedControlWithLabel { n -> n.text?.toString()?.contains("0.5") == true } }
         } finally { instrumentation.runOnMainSync { activity.finish(); releasePlayer?.invoke() } }
     }
 

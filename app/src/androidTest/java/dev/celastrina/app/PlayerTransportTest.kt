@@ -26,15 +26,15 @@ class PlayerTransportTest {
             for (index in 0..2) {
                 remote.press(KeyEvent.KEYCODE_DPAD_DOWN)
                 repeat(index) { remote.press(KeyEvent.KEYCODE_DPAD_RIGHT) }
-                remote.await("action $index focused") { it.find { n -> n.isFocused && n.text?.toString() == "Action $index" } }
+                remote.await("action $index focused") { it.focusedControlWithLabel { n -> n.text?.toString() == "Action $index" } }
                 remote.press(KeyEvent.KEYCODE_DPAD_UP)
                 focused(remote, "Pause")
             }
             remote.press(KeyEvent.KEYCODE_DPAD_DOWN)
             remote.press(KeyEvent.KEYCODE_DPAD_CENTER)
-            remote.await("only menu option focused") { it.find { n -> n.isFocused && n.text?.toString() == "Menu option" } }
+            remote.await("only menu option focused") { it.focusedControlWithLabel { n -> n.text?.toString() == "Menu option" } }
             remote.press(KeyEvent.KEYCODE_BACK)
-            remote.await("opener restored") { it.find { n -> n.isFocused && n.text?.toString() == "Action 0" } }
+            remote.await("opener restored") { it.focusedControlWithLabel { n -> n.text?.toString() == "Action 0" } }
             remote.press(KeyEvent.KEYCODE_BACK)
             hidden(remote)
             remote.press(KeyEvent.KEYCODE_DPAD_CENTER)
@@ -56,7 +56,7 @@ class PlayerTransportTest {
             remote.press(KeyEvent.KEYCODE_DPAD_CENTER)
             remote.press(KeyEvent.KEYCODE_MEDIA_PLAY)
             time.set(40_000)
-            remote.await("menu remains visible") { it.find { n -> n.isFocused && n.text?.toString() == "Menu option" } }
+            remote.await("menu remains visible") { it.focusedControlWithLabel { n -> n.text?.toString() == "Menu option" } }
             Unit
         }
     }
@@ -99,7 +99,7 @@ class PlayerTransportTest {
     }
 
     private fun focused(remote: Remote, label: String) = remote.await("$label focused") {
-        it.find { n -> n.isFocused && n.contentDescription?.toString()?.contains(label) == true }
+        it.focusedControlWithLabel { n -> n.contentDescription?.toString()?.contains(label) == true }
     }
     private fun hidden(remote: Remote) = remote.await("controls hidden") {
         if (it.find { n -> n.contentDescription?.toString()?.contains("Rewind") == true } == null) it else null
