@@ -7,8 +7,16 @@
     public static void setContent(...);
     public static void setContent$default(...);
 }
+# Composable bodies generated into the test APK call this compiler/runtime ABI directly.
+# Keep its public entry points together, including tracing and restart-group helpers,
+# so R8 cannot prune APIs based only on composable bodies inside the application.
+-keep class androidx.compose.runtime.ComposerKt { public static *; }
+-keep interface androidx.compose.runtime.Composer { *; }
+-keep class androidx.compose.runtime.Composer$Companion { public *; }
+-keep interface androidx.compose.runtime.ScopeUpdateScope { *; }
+-keep class androidx.compose.runtime.RecomposeScopeImplKt { public static *; }
 -keep class androidx.compose.runtime.internal.ComposableLambdaKt {
-    public static androidx.compose.runtime.internal.ComposableLambda composableLambdaInstance(int, boolean, java.lang.Object);
+    public static *;
 }
 -keep interface androidx.compose.runtime.internal.ComposableLambda { *; }
 -keep class androidx.media3.exoplayer.ExoPlayer$Builder {
@@ -54,3 +62,11 @@
 -keepclassmembers class androidx.media3.common.PlaybackParameters { public float speed; }
 -keepclassmembers class androidx.media3.common.TrackSelectionParameters { public *** disabledTrackTypes; }
 -keepclassmembers class androidx.media3.common.MediaItem$LocalConfiguration { public android.net.Uri uri; }
+
+# Fixture menus emit Text and request input focus from the separate test DEX.
+-keep class androidx.tv.material3.TextKt {
+    public static void Text(...);
+}
+-keep class androidx.compose.ui.focus.FocusRequester {
+    public void requestFocus();
+}
