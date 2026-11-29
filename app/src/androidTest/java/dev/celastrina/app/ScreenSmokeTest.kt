@@ -94,7 +94,18 @@ class ScreenSmokeTest {
                 screen(SMOKE_MOVIE, "Choose Stream")
                 openChooseStream()
                 press(KeyEvent.KEYCODE_DPAD_CENTER)
-                await("player with its controls visible and focused") { it.hasLabel("Rewind") && it.hasInputFocus }
+                await("player with Pause initially focused") { it.focusedLabelContains("Pause") }
+                press(KeyEvent.KEYCODE_DPAD_LEFT)
+                await("Rewind focused") { it.focusedLabelContains("Rewind") }
+                press(KeyEvent.KEYCODE_DPAD_RIGHT)
+                await("Pause focused") { it.focusedLabelContains("Pause") }
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                await("paused player with Play focused") { it.focusedLabelContains("Play") }
+                press(KeyEvent.KEYCODE_BACK)
+                await("controls hidden before leaving playback") { !it.hasLabel("Rewind") }
+                press(KeyEvent.KEYCODE_DPAD_UP)
+                await("revealing controls preserves pause") { it.focusedLabelContains("Play") }
+                press(KeyEvent.KEYCODE_BACK)
 
                 press(KeyEvent.KEYCODE_BACK)
                 screen(SMOKE_MOVIE, "Choose Stream")
@@ -122,7 +133,8 @@ class ScreenSmokeTest {
         press(KeyEvent.KEYCODE_BACK)
         await("Series screen with the episode card focused") { it.hasLabel(SMOKE_SEASON) && it.focusedLabelContains(SMOKE_EPISODE) }
         press(KeyEvent.KEYCODE_DPAD_CENTER)
-        await("player with its controls visible and focused") { it.hasLabel("Rewind") && it.hasInputFocus }
+        await("player with Pause initially focused") { it.focusedLabelContains("Pause") }
+        press(KeyEvent.KEYCODE_BACK)
         press(KeyEvent.KEYCODE_BACK)
         await("Series screen with the played episode card focused") { it.hasLabel(SMOKE_SEASON) && it.focusedLabelContains(SMOKE_EPISODE) }
     }
