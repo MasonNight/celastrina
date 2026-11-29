@@ -143,7 +143,7 @@ class ScreenSmokeTest {
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         await("current Episode identified and focused") { it.focusedLabelContains("Current") && it.hasLabel(SMOKE_UNPLAYABLE_EPISODE) }
         press(KeyEvent.KEYCODE_BACK)
-        await("Episodes focus restored after cancellation") { it.focusedLabelContains("Episodes") }
+        await("Episodes focus restored after cancellation") { it.focusedLabelContains("Episodes") && !it.hasLabel("Episodes ·") }
         press(KeyEvent.KEYCODE_DPAD_UP)
         await("same playback after cancellation") { it.focusedLabelContains("Pause") }
 
@@ -242,14 +242,15 @@ class ScreenSmokeTest {
         fun hasLabel(label: String) = labels.any { it.contains(label, ignoreCase = true) }
         fun focusedLabelContains(label: String) = focusedLabels.any { it.contains(label, ignoreCase = true) }
 
-        fun read(node: AccessibilityNodeInfo, parentFocused: Boolean = false) {
+        fun read(node: AccessibilityNodeInfo) {
             if (!node.isVisibleToUser) return
-            val focused = parentFocused || node.isFocused
+            // Input focus belongs to this node. A focused Compose root does not focus every button.
+            val focused = node.isFocused
             hasInputFocus = hasInputFocus || focused
             val readable = listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
             labels.addAll(readable)
             if (focused) focusedLabels.addAll(readable)
-            repeat(node.childCount) { node.getChild(it)?.let { child -> read(child, focused) } }
+            repeat(node.childCount) { node.getChild(it)?.let { child -> read(child) } }
         }
 
         override fun toString() = "labels=$labels, focused=$hasInputFocus $focusedLabels"

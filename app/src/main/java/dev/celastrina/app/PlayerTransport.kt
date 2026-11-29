@@ -104,7 +104,7 @@ internal fun PlayerTransport(
     }
     LaunchedEffect(visible, menu) {
         if (menu == null) {
-            if (visible) (restore?.let(bottom::get) ?: play).requestFocus() else root.requestFocus()
+            if (visible) (restore?.let(bottom::get) ?: play).requestFocusOnceShown() else root.requestFocusOnceShown()
             restore = null
         }
     }

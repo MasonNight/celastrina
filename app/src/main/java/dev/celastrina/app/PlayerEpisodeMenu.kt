@@ -118,7 +118,6 @@ private fun EpisodeMenu(watching: Watching, catalogue: Catalogue, close: () -> U
                 val current = watching.reference.episode
                 val position = loaded.indexOfFirst { it.reference.episode?.isSameAs(current) == true }.coerceAtLeast(0)
                 scrollState.scrollToItem(position)
-                episodeFocus.requestFocusOnceShown()
             }
         }
         val initial = episodes.orEmpty().firstOrNull { it.reference.episode?.isSameAs(watching.reference.episode) == true }
@@ -128,6 +127,7 @@ private fun EpisodeMenu(watching: Watching, catalogue: Catalogue, close: () -> U
                 val current = watching.reference.episode
                 val number = episode.reference.episode
                 val marker = if (number?.isSameAs(current) == true) " · Current" else ""
+                if (episode == initial) LaunchedEffect(episode.reference) { episodeFocus.requestFocusOnceShown() }
                 Button(onClick = { choose(episode) }, modifier = if (episode == initial) Modifier.focusRequester(episodeFocus) else Modifier) { Text("${episode.label()}$marker") }
             }
         }

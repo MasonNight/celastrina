@@ -112,10 +112,12 @@ class PlayerTransportTest {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }) as ComponentActivity
         val time = AtomicLong()
+        var releasePlayer: (() -> Unit)? = null
         lateinit var player: ExoPlayer
         try {
             instrumentation.runOnMainSync {
                 player = ExoPlayer.Builder(context).build().apply { playWhenReady = true }
+                releasePlayer = { player.release() }
                 activity.setContent {
                     MaterialTheme {
                         PlayerTransport("Fixture Title", player, (0..2).map { index ->
@@ -132,7 +134,7 @@ class PlayerTransportTest {
             focused(remote, "Pause")
             test(remote, time, player)
         } finally {
-            instrumentation.runOnMainSync { activity.finish(); player.release() }
+            instrumentation.runOnMainSync { activity.finish(); releasePlayer?.invoke() }
         }
     }
 }

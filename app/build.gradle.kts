@@ -92,6 +92,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (testBuildType == "release") proguardFiles("proguard-instrumentation.pro")
             signingConfig = signingConfigs.findByName("release")
             if (isolatedDeviceCheck) {
                 applicationIdSuffix = ".devicecheck"

@@ -75,10 +75,12 @@ class PlaybackPreferencesTest {
         val activity = instrumentation.startActivitySync(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.apply {
             addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }) as androidx.activity.ComponentActivity
+        var releasePlayer: (() -> Unit)? = null
         lateinit var player: androidx.media3.exoplayer.ExoPlayer
         try {
             instrumentation.runOnMainSync {
                 player = androidx.media3.exoplayer.ExoPlayer.Builder(context).build()
+                releasePlayer = { player.release() }
                 activity.setContent {
                     androidx.tv.material3.MaterialTheme {
                         PlayerTransport("Menu fixture", player, playbackMenuActions(player) {})
@@ -101,7 +103,7 @@ class PlaybackPreferencesTest {
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
             remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
             remote.await("Bounded speed choices focused") { it.find { n -> n.isFocused && n.text?.toString()?.contains("0.5") == true } }
-        } finally { instrumentation.runOnMainSync { activity.finish(); player.release() } }
+        } finally { instrumentation.runOnMainSync { activity.finish(); releasePlayer?.invoke() } }
     }
 
     @Test fun existing_subtitle_values_survive_reopening_and_saving() {
