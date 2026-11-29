@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.Tracks
 import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
@@ -43,7 +44,7 @@ internal fun playbackMenuActions(player: Player?, appearanceChanged: () -> Unit)
 
 private data class MenuChoice(val label: String, val select: () -> Unit)
 
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun PlaybackMenu(player: Player?, preferences: PlaybackPreferences, subtitles: Boolean, appearanceChanged: () -> Unit, close: () -> Unit) {
     var page by remember { mutableStateOf<String?>(null) }
@@ -62,19 +63,19 @@ private fun PlaybackMenu(player: Player?, preferences: PlaybackPreferences, subt
         player?.applyPlaybackChoices(value)
         appearanceChanged()
     }
-    fun trackChoices(type: Int): List<MenuChoice> = tracks.groups.filter { it.type == type }.flatMap { group ->
-        (0 until group.length).filter { group.isTrackSupported(it) }.map { index ->
-            val format = group.getTrackFormat(index)
-            val language = format.language
-            val label = format.label ?: language?.let { Locale.forLanguageTag(it).displayLanguage }?.takeIf { it.isNotBlank() } ?: "Track ${index + 1}"
-            MenuChoice((if (group.isTrackSelected(index)) "✓ " else "") + label + if (type == C.TRACK_TYPE_VIDEO) " ${format.height}p" else "") {
-                if (type == C.TRACK_TYPE_AUDIO) save(choices.copy(audioLanguage = language))
-                if (type == C.TRACK_TYPE_TEXT) save(choices.copy(subtitleLanguage = language))
+    fun trackChoices(category: Int): List<MenuChoice> = tracks.groups.filter { it.type == category }.flatMap { group ->
+        (0 until group.length).filter { group.isTrackSupported(it) }.map { trackPosition ->
+            val details = group.getTrackFormat(trackPosition)
+            val language = details.language
+            val label = details.label ?: language?.let { Locale.forLanguageTag(it).displayLanguage }?.takeIf { it.isNotBlank() } ?: "Track ${trackPosition + 1}"
+            MenuChoice((if (group.isTrackSelected(trackPosition)) "✓ " else "") + label + if (category == C.TRACK_TYPE_VIDEO) " ${details.height}p" else "") {
+                if (category == C.TRACK_TYPE_AUDIO) save(choices.copy(audioLanguage = language))
+                if (category == C.TRACK_TYPE_TEXT) save(choices.copy(subtitleLanguage = language))
                 player?.let {
                     it.trackSelectionParameters = it.trackSelectionParameters.buildUpon()
-                        .setTrackTypeDisabled(type, false)
-                        .clearOverridesOfType(type)
-                        .addOverride(TrackSelectionOverride(group.mediaTrackGroup, index)).build()
+                        .setTrackTypeDisabled(category, false)
+                        .clearOverridesOfType(category)
+                        .addOverride(TrackSelectionOverride(group.mediaTrackGroup, trackPosition)).build()
                 }
             }
         }
@@ -102,8 +103,8 @@ private fun PlaybackMenu(player: Player?, preferences: PlaybackPreferences, subt
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (options.isEmpty()) item { Text("No supported tracks available", style = MaterialTheme.typography.titleLarge) }
-            itemsIndexed(options) { index, option ->
-                Button(onClick = option.select, modifier = if (index == 0) Modifier.focusRequester(focus) else Modifier) { Text(option.label, style = MaterialTheme.typography.titleLarge) }
+            itemsIndexed(options) { trackPosition, choice ->
+                Button(onClick = choice.select, modifier = if (trackPosition == 0) Modifier.focusRequester(focus) else Modifier) { Text(choice.label, style = MaterialTheme.typography.titleLarge) }
             }
             item { Button(onClick = { if (page != null) page = null else close() }, modifier = if (options.isEmpty()) Modifier.focusRequester(focus) else Modifier) { Text("Back") } }
         }
