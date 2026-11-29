@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
+import dev.celastrina.build.ApkArtwork
 import dev.celastrina.build.ReleaseVersion
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipFile
@@ -165,21 +166,21 @@ abstract class VerifyApk : DefaultTask() {
     private fun problemsIn(apk: File): List<String> {
         val entries = ZipFile(apk).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
         val nativeCode = entries.filter { it.startsWith("lib/") }
-        val badging = ByteArrayOutputStream().also { out ->
-            val process = ProcessBuilder(aapt2.get().asFile.path, "dump", "badging", apk.path).redirectErrorStream(true).start()
+        fun dump(vararg arguments: String): String = ByteArrayOutputStream().also { out ->
+            val process = ProcessBuilder(listOf(aapt2.get().asFile.path, "dump") + arguments).redirectErrorStream(true).start()
             process.inputStream.copyTo(out)
             check(process.waitFor() == 0) { "aapt2 failed on $apk: $out" }
         }.toString()
+        val badging = dump("badging", apk.path)
+        val manifest = dump("xmltree", apk.path, "--file", "AndroidManifest.xml")
+        val resources = dump("resources", apk.path)
         return buildList {
             if ("versionName='${expectedVersionName.get()}'" !in badging) add("unexpected versionName")
             if ("versionCode='${expectedVersionCode.get()}'" !in badging) add("unexpected versionCode")
             val packageName = Regex("""^package: name='([^']+)'""", RegexOption.MULTILINE).find(badging)?.groupValues?.get(1)
             if (packageName != expectedPackage.get()) add("package is $packageName, expected ${expectedPackage.get()}")
             if ("application-label:'${expectedLabel.get()}'" !in badging) add("missing application label ${expectedLabel.get()}")
-            val icon = if (nightlyArtwork.get()) "nightly_icon" else "ic_launcher"
-            val banner = if (nightlyArtwork.get()) "nightly_banner" else "banner"
-            if (!Regex("""application: .*icon='[^']*/$icon\.(?:png|xml)'""").containsMatchIn(badging)) add("missing $icon launcher icon")
-            if (!Regex("""application: .*banner='[^']*/$banner\.(?:png|xml)'""").containsMatchIn(badging)) add("missing $banner TV banner")
+            addAll(ApkArtwork.problems(nightlyArtwork.get(), manifest, resources, entries.toSet()))
             nativeCode.forEach { add("contains native code $it (Celastrina ships none; see the packaging block)") }
             // aapt2 34 prints sdkVersion:'25', aapt2 35 prints minSdkVersion:'25'.
             val minSdk = Regex("""^(?:min)?[sS]dkVersion:'(\d+)'""", RegexOption.MULTILINE).find(badging)?.groupValues?.get(1)
