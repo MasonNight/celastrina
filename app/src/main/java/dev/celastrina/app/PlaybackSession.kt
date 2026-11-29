@@ -156,6 +156,7 @@ internal fun newPlayer(context: Context, stream: Stream, startAtMillis: Long): E
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)))
         .build()
         .apply {
+            applyPlaybackChoices(PlaybackPreferences(context).load())
             setMediaItem(stream.toMediaItem(), startAtMillis)
             prepare()
             playWhenReady = true

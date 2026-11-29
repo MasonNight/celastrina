@@ -160,6 +160,7 @@ private fun PlayingStream(
     playAgain: (StreamToPlay.Chosen, startAtMillis: Long) -> Unit,
 ) {
     val context = LocalContext.current
+    var subtitleAppearance by remember { mutableStateOf(PlaybackPreferences(context).load().appearance) }
     val session = remember {
         PlaybackSession(request, failoverMemory, continueWatching, logger) { stream, startAtMillis ->
             newPlayer(context, stream, startAtMillis)
@@ -187,10 +188,14 @@ private fun PlayingStream(
                     descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
                 }
             },
-            update = { it.player = playback.player },
+            update = {
+                it.player = playback.player
+                it.subtitleView?.setApplyEmbeddedStyles(false)
+                it.subtitleView?.setFractionalTextSize(subtitleAppearance.fraction)
+            },
             modifier = Modifier.fillMaxSize(),
         )
-        PlayerTransport(request.title, playback.player, actions(playback.player))
+        PlayerTransport(request.title, playback.player, actions(playback.player) + playbackMenuActions(playback.player) { subtitleAppearance = PlaybackPreferences(context).load().appearance })
         playback.notice?.let { CornerNotice(it.message()) }
     }
 }
