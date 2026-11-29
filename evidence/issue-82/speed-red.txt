@@ -1,0 +1,21 @@
+JUnit version 4.13.2
+.E
+Time: 0.522
+There was 1 failure:
+1) invalid_speeds_cannot_enter_playback_choices(dev.celastrina.app.PlaybackChoicesTest)
+java.lang.AssertionError: Expected an exception of class java.lang.IllegalArgumentException to be thrown, but was completed successfully with the result: <PlaybackChoices(audioLanguage=null, subtitleLanguage=null, speed=NaN, appearance=Normal)>.
+	at org.junit.Assert.fail(Assert.java:89)
+	at kotlin.test.junit.JUnitAsserter.fail(JUnitSupport.kt:56)
+	at kotlin.test.AssertionsKt__AssertionsImplKt.checkResultIsFailure(AssertionsImpl.kt:22)
+	at kotlin.test.AssertionsKt.checkResultIsFailure(Unknown Source)
+	at dev.celastrina.app.PlaybackChoicesTest.invalid_speeds_cannot_enter_playback_choices(PlaybackChoicesTest.kt:10)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+Traceback (most recent call last):
+  File "/home/mason/.t3/worktrees/celastrina/t3-9bfd92d7-b8f97a35a185f9f0/evidence/issue-82/test-choices.py", line 7, in <module>
+    subprocess.run(['/home/mason/.local/opt/jdk17/bin/java','-XX:TieredStopAtLevel=1','-Xmx768m','-cp',':'.join(['/tmp/choices-direct-test']+tests),'org.junit.runner.JUnitCore','dev.celastrina.app.PlaybackChoicesTest'],check=True)
+  File "/usr/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/mason/.local/opt/jdk17/bin/java', '-XX:TieredStopAtLevel=1', '-Xmx768m', '-cp', '/tmp/choices-direct-test:/home/mason/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.3.21/a2ee2c4e220fee522f0451b723bab2a43f3481a7/kotlin-stdlib-2.3.21.jar:/home/mason/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-test/2.3.21/8579caa50cab9f55a3a91658c2e4db914675352f/kotlin-test-2.3.21.jar:/home/mason/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-test-junit/2.3.21/f87baf7e8c276421a71f3b13d9b8a4622766025a/kotlin-test-junit-2.3.21.jar:/home/mason/.gradle/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar:/home/mason/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar:/home/mason/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.8.0/ac1dc37a30a93150b704022f8d895ee1bd3a36b3/kotlinx-coroutines-core-jvm-1.8.0.jar:/home/mason/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.6.4/2c997cd1c0ef33f3e751d3831929aeff1390cb30/kotlinx-coroutines-core-jvm-1.6.4.jar:/home/mason/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar:/home/mason/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.10.2/4a9f78ef49483748e2c129f3d124b8fa249dafbf/kotlinx-coroutines-core-jvm-1.10.2.jar:/home/mason/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.8.1/bb0e192bd7c2b6b8217440d36e9758e377e450/kotlinx-coroutines-core-jvm-1.8.1.jar', 'org.junit.runner.JUnitCore', 'dev.celastrina.app.PlaybackChoicesTest']' returned non-zero exit status 1.

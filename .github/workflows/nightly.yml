@@ -1,0 +1,105 @@
+name: Nightly
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: nightly-publication
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.plan.outputs.changed }}
+      version: ${{ steps.plan.outputs.version }}
+      code: ${{ steps.plan.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/nightly.py plan
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.changed == 'true'
+        with:
+          name: nightly-plan
+          path: nightly-plan.json
+  check:
+    needs: plan
+    if: needs.plan.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: python3 -B -m unittest discover -s scripts -p 'test_*.py'
+      - run: python3 -B scripts/host-check.py
+  gates:
+    needs: plan
+    if: needs.plan.outputs.changed == 'true'
+    uses: ./.github/workflows/release-gates.yml
+  publish:
+    needs: [plan, check, gates]
+    runs-on: ubuntu-latest
+    environment: nightly
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      CODE: ${{ needs.plan.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: nightly-plan
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+      - name: Persistent signing inputs
+        env:
+          KEYSTORE: ${{ secrets.NIGHTLY_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NIGHTLY_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NIGHTLY_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NIGHTLY_KEY_PASSWORD }}
+          TMDB: ${{ secrets.TMDB_API_KEY }}
+          CERT: ${{ vars.NIGHTLY_CERTIFICATE_SHA256 }}
+        run: |
+          for input in KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD TMDB CERT; do
+            [ -n "${!input}" ] || { echo "::error::Missing Nightly input $input"; exit 1; }
+          done
+          umask 077
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/nightly.jks"
+      - name: Build and verify Nightly APK
+        env:
+          CELASTRINA_KEYSTORE: ${{ runner.temp }}/nightly.jks
+          CELASTRINA_KEYSTORE_PASSWORD: ${{ secrets.NIGHTLY_KEYSTORE_PASSWORD }}
+          CELASTRINA_KEY_ALIAS: ${{ secrets.NIGHTLY_KEY_ALIAS }}
+          CELASTRINA_KEY_PASSWORD: ${{ secrets.NIGHTLY_KEY_PASSWORD }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          CERT: ${{ vars.NIGHTLY_CERTIFICATE_SHA256 }}
+        run: |
+          ./gradlew :app:assembleDebug :app:verifyDebugApk "-PnightlyVersion=$VERSION" "-PnightlyCode=$CODE" --console=plain
+          actual="$(scripts/verify-apk-signature.sh app/build/outputs/apk/debug/app-debug.apk)"
+          [ "$actual" = "$CERT" ] || { echo "::error::Nightly certificate mismatch"; exit 1; }
+          mkdir dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/celastrina-nightly-$VERSION.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS)
+      - name: Forget signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/nightly.jks"
+      - name: Publish then retain latest 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/nightly.py publish --apk "dist/celastrina-nightly-$VERSION.apk"

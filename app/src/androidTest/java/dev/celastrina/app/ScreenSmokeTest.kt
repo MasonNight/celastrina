@@ -91,13 +91,25 @@ class ScreenSmokeTest {
                     await("Movie card focused") { it.focusedLabelContains(SMOKE_MOVIE) }
                     press(KeyEvent.KEYCODE_DPAD_CENTER)
                 }
-                screen(SMOKE_MOVIE, "Choose Stream")
+                screen(SMOKE_MOVIE, "Choose Stream", "Watchlist")
                 openChooseStream()
                 press(KeyEvent.KEYCODE_DPAD_CENTER)
-                await("player with its controls visible and focused") { it.hasLabel("Rewind") && it.hasInputFocus }
-
+                await("player with Pause initially focused") { it.focusedLabelContains("Pause") }
+                assertTrue(!lastScreen.hasLabel("Episodes"), "Movie playback must hide Episodes")
+                press(KeyEvent.KEYCODE_DPAD_LEFT)
+                await("Rewind focused") { it.focusedLabelContains("Rewind") }
+                press(KeyEvent.KEYCODE_DPAD_RIGHT)
+                await("Pause focused") { it.focusedLabelContains("Pause") }
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                await("paused player with Play focused") { it.focusedLabelContains("Play") }
                 press(KeyEvent.KEYCODE_BACK)
-                screen(SMOKE_MOVIE, "Choose Stream")
+                await("controls hidden before leaving playback") { !it.hasLabel("Rewind") }
+                press(KeyEvent.KEYCODE_DPAD_UP)
+                await("revealing controls preserves pause") { it.focusedLabelContains("Play") }
+                press(KeyEvent.KEYCODE_BACK)
+                await("controls hidden again before leaving playback") { !it.hasLabel("Rewind") }
+                press(KeyEvent.KEYCODE_BACK)
+                screen(SMOKE_MOVIE, "Choose Stream", "Watchlist")
                 catalogue.stopServingVideo()
                 openChooseStream()
                 press(KeyEvent.KEYCODE_DPAD_CENTER)
@@ -122,9 +134,30 @@ class ScreenSmokeTest {
         press(KeyEvent.KEYCODE_BACK)
         await("Series screen with the episode card focused") { it.hasLabel(SMOKE_SEASON) && it.focusedLabelContains(SMOKE_EPISODE) }
         press(KeyEvent.KEYCODE_DPAD_CENTER)
-        await("player with its controls visible and focused") { it.hasLabel("Rewind") && it.hasInputFocus }
+        await("player with Pause initially focused") { it.focusedLabelContains("Pause") }
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        await("Episodes bottom action focused") { it.focusedLabelContains("Episodes") }
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        await("Up returns to Pause") { it.focusedLabelContains("Pause") }
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        await("current Episode identified and focused") { it.focusedLabelContains("Current") && it.hasLabel(SMOKE_UNPLAYABLE_EPISODE) }
         press(KeyEvent.KEYCODE_BACK)
-        await("Series screen with the played episode card focused") { it.hasLabel(SMOKE_SEASON) && it.focusedLabelContains(SMOKE_EPISODE) }
+        await("Episodes focus restored after cancellation") { it.focusedLabelContains("Episodes") && !it.hasLabel("Episodes ·") }
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        await("same playback after cancellation") { it.focusedLabelContains("Pause") }
+
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        await("current Episode focused again") { it.focusedLabelContains("Current") }
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        await("unavailable Episode focused in player") { it.focusedLabelContains(SMOKE_UNPLAYABLE_EPISODE) }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        screen("Couldn't play", "Choose Stream")
+        press(KeyEvent.KEYCODE_BACK)
+        await("Series screen returns to selected Episode") { it.hasLabel(SMOKE_SEASON) && it.focusedLabelContains(SMOKE_UNPLAYABLE_EPISODE) }
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        await("first Episode focused for further checks") { it.focusedLabelContains(SMOKE_EPISODE) }
     }
 
     /** From the first episode card: an episode no Source has opens the nothing-playable screen, and its Back returns. */
@@ -209,14 +242,16 @@ class ScreenSmokeTest {
         fun hasLabel(label: String) = labels.any { it.contains(label, ignoreCase = true) }
         fun focusedLabelContains(label: String) = focusedLabels.any { it.contains(label, ignoreCase = true) }
 
-        fun read(node: AccessibilityNodeInfo, parentFocused: Boolean = false) {
+        fun read(node: AccessibilityNodeInfo, parentControlFocused: Boolean = false) {
             if (!node.isVisibleToUser) return
-            val focused = parentFocused || node.isFocused
-            hasInputFocus = hasInputFocus || focused
             val readable = listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
+            // Labels can be children of a focused Button/Card. Never inherit a focused root's state.
+            val controlFocused = parentControlFocused || (node.isFocused && (node.isClickable || node.isLongClickable))
+            val labelFocused = controlFocused || node.isFocused
+            hasInputFocus = hasInputFocus || node.isFocused
             labels.addAll(readable)
-            if (focused) focusedLabels.addAll(readable)
-            repeat(node.childCount) { node.getChild(it)?.let { child -> read(child, focused) } }
+            if (labelFocused) focusedLabels.addAll(readable)
+            repeat(node.childCount) { node.getChild(it)?.let { child -> read(child, controlFocused) } }
         }
 
         override fun toString() = "labels=$labels, focused=$hasInputFocus $focusedLabels"

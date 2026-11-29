@@ -187,7 +187,17 @@ fun CelastrinaApp(
                 is Screen.Player -> {
                     // Back leaves the player, which also cancels finding a Stream or a Failover in progress.
                     BackHandler { screen = s.back }
-                    PlayerScreen(s.request, failoverMemory, continueWatching, logger) { screen = s.back }
+                    val episodeLookup = remember(s) { lookUpIn(lookupScope, newStreamLookup()) }
+                    PlayerScreen(s.request, failoverMemory, continueWatching, logger, actions = {
+                        episodeActions(s.request, catalogue, episodeLookup, continueWatching) { next ->
+                            if (screen == s) {
+                                val back = (s.back as? Screen.SeriesDetail)?.copy(episode = next.watching?.reference?.episode) ?: s.back
+                                screen = Screen.Player(next, back)
+                            } else {
+                                next.lookup.cancel()
+                            }
+                        }
+                    }) { screen = s.back }
                 }
                 is Screen.Settings -> {
                     BackHandler { screen = s.back }

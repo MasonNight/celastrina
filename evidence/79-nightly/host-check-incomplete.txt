@@ -1,0 +1,5 @@
+Verification log: /home/mason/.t3/worktrees/celastrina/t3-4ea8afa1-65ac8a0b3720ef0a/build/host-check/20261129T063609Z-219f96d4.log
+/home/mason/.t3/worktrees/celastrina/t3-4ea8afa1-65ac8a0b3720ef0a/gradlew check --console=plain
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:processResources NO-SOURCE
+> Task :build-logic:compileKotlin

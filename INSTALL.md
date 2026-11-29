@@ -13,9 +13,14 @@ INSTALL.md").
   Celastrina 1.2.0 on the AFTTI43 at 192.168.1.29"). Don't ask again except before a destructive step: uninstalling, or
   anything that loses the Household's data.
 - **Never ask for Apps from Unknown Sources.** `adb install` doesn't need it.
-- **Packages.** The release is `dev.celastrina` ("Celastrina"). `dev.celastrina.debug` ("Celastrina Dev") is a
-  developer build that lives alongside it with its own data. These jobs never install, clear or uninstall
-  `dev.celastrina.debug`.
+- **Selection.** Choose `main` (default), `nightly`, or `both` from the person's request and retain it throughout
+  installation, updates, configuration and removal. Never infer a channel change from what is installed.
+  Main is `dev.celastrina` / Celastrina; Nightly is `dev.celastrina.debug` / Celastrina Nightly.
+  Both coexist with independent data. For `both`, repeat each job per app; configuration always targets one app.
+  Set `$PACKAGE` to that app's package and `$CONFIG_URI` to `content://$PACKAGE.configuration`
+  (PowerShell: `$CONFIG_URI = "content://$PACKAGE.configuration"`). Every literal main package or configuration
+  URI in the examples below must be replaced with these selected values for Nightly. This includes state reads,
+  launch, compile, uninstall and verification. Never copy private Sources or credentials across apps implicitly.
 - **Wording.** Speak to the person in plain words. Don't show them commands unless they ask.
 
 Commands below are written for a POSIX shell (macOS, Linux). On Windows use PowerShell; where a command differs, the
@@ -38,11 +43,44 @@ Every Release is signed with one key. Its certificate's SHA-256 fingerprint is:
 <!-- release-certificate-sha256 -->
 `79:BB:5C:DC:7A:B5:0E:08:42:42:DF:F8:39:EB:37:53:D8:21:8F:CD:C7:42:6A:59:DA:15:F5:6A:9C:3C:21:71`
 
-Android itself refuses an update signed with a different key, so the fingerprint matters most on a first install. If
-`apksigner` is on PATH (it comes with the Android SDK build-tools), check a download with
-`apksigner verify --print-certs celastrina-<version>.apk`: its `certificate SHA-256 digest` is this fingerprint without
-the colons, in lower case. If it isn't, stop and tell the person: the APK isn't a Celastrina Release. Without
-`apksigner`, the `SHA256SUMS` check below is what you rely on; don't install the SDK just for this check.
+Certificate verification is mandatory, including first installation. Use `scripts/verify-apk-signature.sh`
+with Android SDK build-tools installed; a checksum alone is insufficient. The trusted main pin is also recorded
+in `scripts/main-certificate.sha256`. Nightly uses a separate persistent key. Its public pin must be provisioned
+in `scripts/nightly-certificate.sha256` after independent verification by the signing-key custodian; it is currently
+unprovisioned. Never trust a pin obtained from the same release as the APK or use an ephemeral local debug key.
+
+### Selected-channel release jobs
+
+Prefer `scripts/tv.sh --channel main|nightly|both install` (or `update`) with the chosen TV serial in
+`CELASTRINA_ADB_SERIAL`. The default is main. The command downloads only on explicit invocation and never schedules
+updates. It discovers published semantic stable tags for main, and published Nightly prereleases matching
+`nightly-<date>-<versionCode>-<commit>` for Nightly, ignoring drafts. It verifies the selected APK's checksum,
+signature against the trusted channel pin, package, versionName and Nightly versionCode. Existing installations
+must have the same certificate and no higher versionCode. Updates use `adb install -r`, never `-d`, clear or uninstall.
+`both` runs main then Nightly; a failure stops further work and may leave the first app successfully updated.
+Report each app separately. Never replace a failed Nightly request with a main installation.
+
+For a previously downloaded release, use `install --apk <path> --tag <published-tag>` with its adjacent SHA256SUMS.
+Use a separate invocation per channel with local APKs. Install `gh`, `python3`, Android build-tools (`aapt2` on PATH)
+and configure `ANDROID_HOME` for the signature verifier. Missing prerequisites or a missing pin stop installation.
+The older manual download examples below describe main only; for Nightly use the channel tooling and the same
+post-install configuration steps with the selected package/URI. Do not use `releases/latest` for Nightly.
+
+### Incompatible locally signed installations
+
+On a certificate mismatch, leave the app installed and usable. Do not propose replacement until configuration
+recoverability is verified. Status/list replies are redacted summaries, **not backups**: they cannot recover private
+Source credentials, imported Extension code or all local state. Android backup and `run-as` are not generally
+available for production apps. There is currently no complete configuration export/restore protocol. Unless a
+separately supported, secure recovery process has actually been verified for this installation, stop migration.
+Never save private configuration to shared storage, logs, issue evidence or chat. Follow the private-Sources
+instructions on the machine holding the private Extension where applicable. If recovery is verified, explain
+exactly what can and cannot be restored, then obtain explicit consent before any data-erasing uninstall. Restore
+and verify the selected installation afterward; never uninstall the other channel.
+
+Removal requires the existing Uninstall consent step for each selected app; then
+`scripts/tv.sh --channel <selection> remove --confirm-data-loss`. The flag records consent already obtained; it
+is not permission to infer consent. No signing mismatch path runs this command automatically.
 
 ## Connect
 
@@ -161,10 +199,13 @@ On Fire OS 6 and a non-Amazon TV, ask both questions in one message.
 $ADB -s $TV shell pm list packages dev.celastrina
 ```
 
-`pm list packages` matches by prefix, so look for the exact line `package:dev.celastrina`; a `package:dev.celastrina.debug`
-line is Celastrina Dev, which doesn't count. If Celastrina is installed, read its [status](#reading-status).
+`pm list packages` matches by prefix, so look for the exact line `package:$PACKAGE` for the selected app.
+For `both`, check both exact packages independently. If installed, read its [status](#reading-status).
 
 ## Install
+
+For either channel, use the verified channel tooling above before the configuration steps. Manual main examples
+below require the same mandatory signature, package and version verification.
 
 Start with [Connect](#connect). If Celastrina is already installed, do [Update](#update) instead.
 
@@ -267,7 +308,7 @@ Start with [Connect](#connect).
    > memory of failing Streams and unplayable Titles. Reinstalling later starts from scratch. Uninstall it?
 
    Continue only on a clear yes.
-3. **Do** `$ADB -s $TV uninstall dev.celastrina` (prints `Success`). Never uninstall `dev.celastrina.debug`.
+3. **Do** `$ADB -s $TV uninstall dev.celastrina` (prints `Success`). Use the selected `$PACKAGE` only; for `both`, obtain consent for each app.
 4. **Verify** `$ADB -s $TV shell pm list packages dev.celastrina` has no line `package:dev.celastrina`.
 5. **Do** end with the [reminder](#ending-every-job).
 
@@ -665,7 +706,7 @@ errors.
    > which deletes your Sources, Watchlist and everything else Celastrina keeps. Build it locally?
 
    If Celastrina is already installed from a Release, the install in step 6 will fail until it's uninstalled; say so
-   now, and treat that uninstall as in [Uninstall](#uninstall).
+   now. Follow the recovery verification requirements above before proposing replacement; otherwise stop and leave it usable.
 2. **Do** get the source at the latest Release's tag (`git clone https://github.com/MasonNight/celastrina.git &&
    git -C celastrina checkout v<version>`), or use the clone you're reading this from if GitHub can't be reached.
 3. **Do** install a JDK 17 and the Android command-line tools into per-user folders (`~/.local/opt/jdk-17` and
@@ -778,7 +819,7 @@ End every job, whether it finished or stopped, with one line:
 | `gh release view` says `release not found` | There's no Release yet. Tell the person; offer [Build from source](#build-from-source) only if they want it. |
 | `releases/latest` answers 404 | The repository is private: use `gh` with the person's login. If `gh` isn't set up, ask the person to sign in with `gh auth login`, or offer [Build from source](#build-from-source). |
 | The `SHA256SUMS` check fails | Download both files again into an empty folder. If it fails twice, stop: don't install it. |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed copy was signed with another key: a local build over a Release, or the reverse. Installing needs an [uninstall](#uninstall) first, which loses all data. Ask, as in Uninstall step 2. |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed copy uses another key. Stop and leave it usable. Follow Incompatible locally signed installations above; do not suggest uninstall until recovery is verified. |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | The installed copy is newer. Don't add `-d`; see [Going back to an older version](#going-back-to-an-older-version). |
 | `INSTALL_FAILED_INSUFFICIENT_STORAGE` | Ask the person to free some space (Settings → Applications → Manage Installed Applications) and retry. |
 | `INSTALL_FAILED_NO_MATCHING_ABIS` or `INSTALL_FAILED_OLDER_SDK` | This TV can't run Celastrina; recheck the SDK level in Connect step 5. |

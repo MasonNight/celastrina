@@ -1,0 +1,7 @@
+import glob, subprocess
+root='/home/mason/.gradle/caches/modules-2/files-2.1/'
+def jars(group,artifact,version='*'): return glob.glob(root+group+'/'+artifact+'/'+version+'/*/*.jar')
+compiler=jars('org.jetbrains.kotlin','kotlin-compiler-embeddable','2.3.21')+jars('org.jetbrains.kotlin','kotlin-stdlib','2.3.21')+jars('org.jetbrains.kotlin','kotlin-script-runtime','2.3.21')+jars('org.jetbrains.kotlin','kotlin-reflect')+jars('org.jetbrains.kotlinx','kotlinx-coroutines-core-jvm')+jars('org.jetbrains','annotations')
+tests=jars('org.jetbrains.kotlin','kotlin-stdlib','2.3.21')+jars('org.jetbrains.kotlin','kotlin-test','2.3.21')+jars('org.jetbrains.kotlin','kotlin-test-junit','2.3.21')+jars('junit','junit')+jars('org.hamcrest','hamcrest-core')+jars('org.jetbrains.kotlinx','kotlinx-coroutines-core-jvm')
+subprocess.run(['/home/mason/.local/opt/jdk17/bin/java','-XX:TieredStopAtLevel=1','-Xmx768m','-cp',':'.join(compiler),'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler','-no-stdlib','-no-reflect','-classpath',':'.join(tests),'-d','/tmp/choices-direct-test','app/src/main/java/dev/celastrina/app/PlaybackChoices.kt','app/src/test/java/dev/celastrina/app/PlaybackChoicesTest.kt'],check=True)
+subprocess.run(['/home/mason/.local/opt/jdk17/bin/java','-XX:TieredStopAtLevel=1','-Xmx768m','-cp',':'.join(['/tmp/choices-direct-test']+tests),'org.junit.runner.JUnitCore','dev.celastrina.app.PlaybackChoicesTest'],check=True)

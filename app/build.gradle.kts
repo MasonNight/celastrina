@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
+import dev.celastrina.build.ApkArtwork
 import dev.celastrina.build.ReleaseVersion
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipFile
@@ -33,6 +34,17 @@ val releaseVersion: ReleaseVersion? = providers.gradleProperty("releaseTag").orN
     }
 }
 
+// Published Nightly uses the debug identity with persistent signing, never the local debug key.
+val nightlyVersion = providers.gradleProperty("nightlyVersion").orNull
+val nightlyCode = providers.gradleProperty("nightlyCode").orNull?.toIntOrNull()
+require((nightlyVersion == null) == (nightlyCode == null)) { "Pass nightlyVersion and nightlyCode together" }
+if (nightlyVersion != null) {
+    require(releaseVersion == null && !providers.gradleProperty("isolatedDeviceCheck").getOrElse("false").toBoolean())
+    require(Regex("""\d{4}-\d{2}-\d{2}\.[1-9]\d*-[0-9a-f]{12}""").matches(nightlyVersion))
+    require(nightlyCode != null && nightlyCode in 1..2_100_000_000)
+    require(nightlyVersion.substringAfter('.').substringBefore('-') == nightlyCode.toString())
+}
+
 // The release signing key, which only the release workflow has (docs/release-keystore.md). Without it the release APK
 // is left unsigned; the CI gates sign it with a throwaway key.
 val releaseKeystore: String? = providers.environmentVariable("CELASTRINA_KEYSTORE").orNull
@@ -48,9 +60,11 @@ android {
         applicationId = "dev.celastrina"
         minSdk = 25
         targetSdk = 35
-        versionCode = releaseVersion?.code ?: 1
-        versionName = releaseVersion?.name ?: "0.0.0"
+        versionCode = nightlyCode ?: releaseVersion?.code ?: 1
+        versionName = nightlyVersion ?: releaseVersion?.name ?: "0.0.0"
         manifestPlaceholders["appName"] = "Celastrina"
+        manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
+        manifestPlaceholders["appBanner"] = "@drawable/banner"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "TMDB_API_KEY", "\"${tmdbApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
@@ -78,6 +92,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (testBuildType == "release") proguardFiles("proguard-instrumentation.pro")
             signingConfig = signingConfigs.findByName("release")
             if (isolatedDeviceCheck) {
                 applicationIdSuffix = ".devicecheck"
@@ -85,8 +100,14 @@ android {
             }
         }
         debug {
+            manifestPlaceholders["appIcon"] = "@drawable/nightly_icon"
+            manifestPlaceholders["appBanner"] = "@drawable/nightly_banner"
             applicationIdSuffix = if (isolatedDeviceCheck) ".debug.devicecheck" else ".debug"
-            manifestPlaceholders["appName"] = if (isolatedDeviceCheck) "Celastrina Debug Test" else "Celastrina Dev"
+            if (nightlyVersion != null) {
+                versionNameSuffix = null
+                signingConfig = signingConfigs.findByName("release")
+            }
+            manifestPlaceholders["appName"] = if (isolatedDeviceCheck) "Celastrina Debug Test" else "Celastrina Nightly"
         }
     }
 
@@ -125,6 +146,11 @@ android {
  * debug APK; the release pipeline runs `verifyReleaseApk`.
  */
 abstract class VerifyApk : DefaultTask() {
+    @get:Input abstract val expectedVersionName: Property<String>
+    @get:Input abstract val expectedVersionCode: Property<Int>
+    @get:Input abstract val expectedPackage: Property<String>
+    @get:Input abstract val expectedLabel: Property<String>
+    @get:Input abstract val nightlyArtwork: Property<Boolean>
     @get:Input abstract val needsBaselineProfile: Property<Boolean>
     @get:InputFiles abstract val apkFolder: DirectoryProperty
     @get:Internal abstract val artifactsLoader: Property<BuiltArtifactsLoader>
@@ -141,12 +167,21 @@ abstract class VerifyApk : DefaultTask() {
     private fun problemsIn(apk: File): List<String> {
         val entries = ZipFile(apk).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
         val nativeCode = entries.filter { it.startsWith("lib/") }
-        val badging = ByteArrayOutputStream().also { out ->
-            val process = ProcessBuilder(aapt2.get().asFile.path, "dump", "badging", apk.path).redirectErrorStream(true).start()
+        fun dump(vararg arguments: String): String = ByteArrayOutputStream().also { out ->
+            val process = ProcessBuilder(listOf(aapt2.get().asFile.path, "dump") + arguments).redirectErrorStream(true).start()
             process.inputStream.copyTo(out)
             check(process.waitFor() == 0) { "aapt2 failed on $apk: $out" }
         }.toString()
+        val badging = dump("badging", apk.path)
+        val manifest = dump("xmltree", apk.path, "--file", "AndroidManifest.xml")
+        val resources = dump("resources", apk.path)
         return buildList {
+            if ("versionName='${expectedVersionName.get()}'" !in badging) add("unexpected versionName")
+            if ("versionCode='${expectedVersionCode.get()}'" !in badging) add("unexpected versionCode")
+            val packageName = Regex("""^package: name='([^']+)'""", RegexOption.MULTILINE).find(badging)?.groupValues?.get(1)
+            if (packageName != expectedPackage.get()) add("package is $packageName, expected ${expectedPackage.get()}")
+            if ("application-label:'${expectedLabel.get()}'" !in badging) add("missing application label ${expectedLabel.get()}")
+            addAll(ApkArtwork.problems(nightlyArtwork.get(), manifest, resources, entries.toSet()))
             nativeCode.forEach { add("contains native code $it (Celastrina ships none; see the packaging block)") }
             // aapt2 34 prints sdkVersion:'25', aapt2 35 prints minSdkVersion:'25'.
             val minSdk = Regex("""^(?:min)?[sS]dkVersion:'(\d+)'""", RegexOption.MULTILINE).find(badging)?.groupValues?.get(1)
@@ -193,6 +228,21 @@ androidComponents {
         tasks.register<VerifyApk>("verify${variant.name.replaceFirstChar(Char::uppercase)}Apk") {
             group = "verification"
             description = "Checks the ${variant.name} APK against Celastrina's platform rules."
+            expectedVersionName.set(nightlyVersion ?: releaseVersion?.name ?: "0.0.0")
+            expectedVersionCode.set(nightlyCode ?: releaseVersion?.code ?: 1)
+            expectedPackage.set("dev.celastrina" + when {
+                variant.buildType == "debug" && isolatedDeviceCheck -> ".debug.devicecheck"
+                variant.buildType == "debug" -> ".debug"
+                isolatedDeviceCheck -> ".devicecheck"
+                else -> ""
+            })
+            expectedLabel.set(when {
+                variant.buildType == "debug" && isolatedDeviceCheck -> "Celastrina Debug Test"
+                variant.buildType == "debug" -> "Celastrina Nightly"
+                isolatedDeviceCheck -> "Celastrina Release Test"
+                else -> "Celastrina"
+            })
+            nightlyArtwork.set(variant.buildType == "debug")
             needsBaselineProfile.set(variant.buildType == "release")
             apkFolder.set(variant.artifacts.get(SingleArtifact.APK))
             artifactsLoader.set(variant.artifacts.getBuiltArtifactsLoader())
@@ -228,7 +278,7 @@ val verifyReleaseInputs by tasks.registering {
     }
     doLast { if (missing.isNotEmpty()) throw GradleException("A release build needs ${missing.joinToString()}") }
 }
-if (releaseVersion != null) tasks.named("preBuild") { dependsOn(verifyReleaseInputs) }
+if (releaseVersion != null || nightlyVersion != null) tasks.named("preBuild") { dependsOn(verifyReleaseInputs) }
 
 dependencies {
     implementation(project(":core"))

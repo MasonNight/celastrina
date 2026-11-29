@@ -42,7 +42,7 @@ internal class PlaybackSession(
 ) {
     data class State(val player: ExoPlayer? = null, val notice: FailoverNotice? = null, val ended: Ended? = null)
 
-    data class Ended(val reason: FailoverStep.GaveUp, val positionMillis: Long)
+    data class Ended(val reason: FailoverStep.GaveUp, val positionMillis: Long, val playWhenReady: Boolean)
 
     private val playback = MutableStateFlow(State())
     val state = playback.asStateFlow()
@@ -66,6 +66,7 @@ internal class PlaybackSession(
         var attempt: Attempt? = null
         var durationMillis: Long? = null
         var seconds = 0
+        var playWhenReady = request.playWhenReady
 
         fun saveProgress() {
             val watching = request.watching ?: return
@@ -76,6 +77,7 @@ internal class PlaybackSession(
         fun releasePlayer() {
             val previous = attempt ?: return
             attempt = null
+            playWhenReady = previous.player.playWhenReady
             previous.player.removeListener(previous.events)
             previous.player.release()
             saveProgress()
@@ -88,7 +90,7 @@ internal class PlaybackSession(
                 seconds = 0
             }
             if (step is FailoverStep.GaveUp) {
-                ended.complete(Ended(step, failover.positionMillis))
+                ended.complete(Ended(step, failover.positionMillis, playWhenReady))
                 return
             }
             val stream = failover.playing
@@ -105,6 +107,7 @@ internal class PlaybackSession(
                 }
                 attempt = Attempt(player, events)
                 player.addListener(events)
+                player.playWhenReady = playWhenReady
             }
             playback.value = State(attempt?.player, failover.notice)
             addressChecks.update(failover) { applyStep(failover.on(it)) }
@@ -130,6 +133,8 @@ internal class PlaybackSession(
             }
             playback.value = State(ended = ended.await())
         } finally {
+            // Flush the final position before saving a session replaced between periodic samples.
+            attempt?.player?.let { failover.on(PlayerEvent.Position(it.currentPosition)) }
             coroutineContext.cancelChildren()
             releasePlayer()
             playback.value = State(ended = playback.value.ended)
@@ -156,6 +161,7 @@ internal fun newPlayer(context: Context, stream: Stream, startAtMillis: Long): E
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)))
         .build()
         .apply {
+            applyPlaybackChoices(PlaybackPreferences(context).load())
             setMediaItem(stream.toMediaItem(), startAtMillis)
             prepare()
             playWhenReady = true

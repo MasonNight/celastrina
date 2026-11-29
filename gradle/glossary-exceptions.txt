@@ -22,6 +22,8 @@ app/src/main/java/dev/celastrina/app/NotPlayableBadge.kt kind
 app/src/main/java/dev/celastrina/app/PlaybackHttp.kt userAgent
 app/src/main/java/dev/celastrina/app/PlaybackSession.kt Media3FailoverEvents MediaCodecDecoders PlayRequest request setDefaultRequestProperties setMediaItem setMediaSourceFactory setMimeType subtitleMimeType toMediaItem url
 app/src/main/java/dev/celastrina/app/PlayerScreen.kt MediaCodecDecoders PlayRequest SHOW_BUFFERING_WHEN_PLAYING content request requestFocus setShowBuffering
+app/src/main/java/dev/celastrina/app/PlayerStreamMenu.kt PlayRequest request
+app/src/main/java/dev/celastrina/app/PlayerTransport.kt KEYCODE_MEDIA_FAST_FORWARD KEYCODE_MEDIA_PAUSE KEYCODE_MEDIA_PLAY KEYCODE_MEDIA_PLAY_PAUSE KEYCODE_MEDIA_REWIND format requestFocus
 app/src/main/java/dev/celastrina/app/ResumeScreen.kt MediaCodecDecoders PlayRequest
 app/src/main/java/dev/celastrina/app/SearchScreen.kt Kind kind posterUrl query requestFocus type
 app/src/main/java/dev/celastrina/app/SeriesDetailScreen.kt PlayRequest backdropUrl index logoUrl metadataLine request seasonIndex selectedTabIndex stillUrl
@@ -69,3 +71,6 @@ core/src/main/kotlin/dev/celastrina/core/source/Stream.kt url
 core/src/main/kotlin/dev/celastrina/core/source/StreamLookup.kt SourceError kind
 core/src/main/kotlin/dev/celastrina/core/source/jellyfin/MediaServer.kt HttpClient Item Kind MediaSource MediaStream RequestFailed SourceError User accessToken alternativeTitles index item kind mediaSources providerIds token type url user userId
 core/src/main/kotlin/dev/celastrina/core/source/stremio/StremioAddon.kt AddonSource AddonStream AddonSubtitle HttpClient Kind SourceError StremioAddon StremioAddonKind content externalUrl fileIdx format kind manifestUrl manifestUrlOf nzbUrl rawQuery request type url
+app/src/main/java/dev/celastrina/app/PlaybackMenus.kt TRACK_TYPE_AUDIO TRACK_TYPE_TEXT TRACK_TYPE_VIDEO clearOverridesOfType getTrackFormat item mediaTrackGroup requestFocus setTrackTypeDisabled type
+app/src/main/java/dev/celastrina/app/PlaybackPreferences.kt TRACK_TYPE_TEXT setTrackTypeDisabled
+app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt Kind PlayRequest kind requestFocusOnceShown scrollToItem stillUrl

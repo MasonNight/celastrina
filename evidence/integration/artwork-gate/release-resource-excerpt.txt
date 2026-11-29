@@ -1,0 +1,12 @@
+    resource 0x7f050002 drawable/banner
+      (mdpi) (file) res/AU.png type=PNG
+      (hdpi) (file) res/1J.png type=PNG
+      (xhdpi) (file) res/OA.png type=PNG
+      (xxhdpi) (file) res/OT.png type=PNG
+    resource 0x7f050003 drawable/exo_edit_mode_logo
+    resource 0x7f0a0000 mipmap/ic_launcher
+      (mdpi) (file) res/9w.png type=PNG
+      (hdpi) (file) res/yn.png type=PNG
+      (xhdpi) (file) res/FS.png type=PNG
+      (xxhdpi) (file) res/RJ.png type=PNG
+      (xxxhdpi) (file) res/o-.png type=PNG

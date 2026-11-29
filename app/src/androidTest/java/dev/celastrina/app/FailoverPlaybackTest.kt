@@ -1,5 +1,6 @@
 package dev.celastrina.app
 
+import androidx.activity.compose.setContent
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -191,6 +192,124 @@ class FailoverPlaybackTest {
             running.cancelAndJoin()
         }
         assertTrue(players.last().isReleased)
+    }
+
+    @Test
+    @OptIn(UnstableApi::class)
+    fun a_paused_replacement_loads_the_fixture_at_the_committed_position() = runBlocking(Dispatchers.Main) {
+        val stream = unknownStream("video").copy(delivery = Stream.Delivery.Progressive)
+        val lookup = Lookup(listOf(SourceLookup(StreamSource(stream.sourceId), LookupOutcome.Streams(listOf(stream)))), Clock.System.nowMillis())
+        val files = FileStorage(storage.root)
+        val request = PlayRequest(StreamToPlay.Chosen(stream, true), TitleLookup(MutableStateFlow(lookup), {}, {}),
+            "Replacement", startAtMillis = 1_000, playWhenReady = false)
+        val session = PlaybackSession(request, FailoverMemory(files, Clock.System), ContinueWatching(files, Clock.System), Logger.StandardOut) { candidate, position ->
+            newPlayer(instrumentation.targetContext, candidate, position)
+        }
+        val running = launch { session.run() }
+        try {
+            withTimeout(PLAYBACK_WAIT_MILLIS) {
+                while (session.state.value.player?.playbackState != Player.STATE_READY) delay(25)
+            }
+            val replacement = checkNotNull(session.state.value.player)
+            assertFalse(replacement.playWhenReady)
+            assertEquals(1_000L, replacement.currentPosition)
+        } finally { running.cancelAndJoin() }
+    }
+
+    @Test
+    @OptIn(UnstableApi::class)
+    fun a_failed_paused_replacement_fails_over_without_resuming() = runBlocking(Dispatchers.Main) {
+        val dead = unknownStream("dead-replacement")
+        val working = unknownStream("video").copy(delivery = Stream.Delivery.Progressive)
+        val lookup = Lookup(listOf(SourceLookup(StreamSource(dead.sourceId), LookupOutcome.Streams(listOf(dead, working)))), Clock.System.nowMillis())
+        val files = FileStorage(storage.root)
+        val request = PlayRequest(StreamToPlay.Chosen(dead, true), TitleLookup(MutableStateFlow(lookup), {}, {}),
+            "Replacement", startAtMillis = 1_000, playWhenReady = false)
+        val session = PlaybackSession(request, FailoverMemory(files, Clock.System), ContinueWatching(files, Clock.System), Logger.StandardOut) { candidate, position ->
+            newPlayer(instrumentation.targetContext, candidate, position)
+        }
+        val running = launch { session.run() }
+        try {
+            withTimeout(PLAYBACK_WAIT_MILLIS) {
+                while (session.state.value.player?.playbackState != Player.STATE_READY) delay(25)
+            }
+            val replacement = checkNotNull(session.state.value.player)
+            assertFalse(replacement.playWhenReady)
+            assertEquals(working.url, replacement.currentMediaItem?.localConfiguration?.uri.toString())
+        } finally { running.cancelAndJoin() }
+    }
+
+    @Test
+    @OptIn(UnstableApi::class)
+    fun in_player_chooser_cancels_harmlessly_and_switches_with_fresh_position_and_pause_state() {
+        val context = instrumentation.targetContext
+        val activity = instrumentation.startActivitySync(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.apply {
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }) as androidx.activity.ComponentActivity
+        val first = unknownStream("video").copy(delivery = Stream.Delivery.Progressive, label = "First fixture")
+        val second = first.copy(id = "second", label = "Second fixture")
+        val lookup = Lookup(listOf(SourceLookup(StreamSource(first.sourceId), LookupOutcome.Streams(listOf(first, second)))), Clock.System.nowMillis())
+        val request = PlayRequest(StreamToPlay.Chosen(first, true), TitleLookup(MutableStateFlow(lookup), {}, {}), "Fixture")
+        val files = FileStorage(storage.root)
+        var observed: Player? = null
+        try {
+            instrumentation.runOnMainSync {
+                activity.setContent {
+                    androidx.tv.material3.MaterialTheme {
+                        PlayerScreen(request, FailoverMemory(files, Clock.System), ContinueWatching(files, Clock.System), Logger.StandardOut,
+                            actions = { observed = it; emptyList() }, onBack = { activity.finish() })
+                    }
+                }
+            }
+            val remote = Remote(instrumentation)
+            fun awaitPlayer(description: String, condition: (Player?) -> Boolean) = remote.await(description) { root ->
+                var matched = false
+                instrumentation.runOnMainSync { matched = condition(observed) }
+                if (matched) root else null
+            }
+            awaitPlayer("first fixture ready") { it?.playbackState == Player.STATE_READY }
+            var initial: Player? = null
+            instrumentation.runOnMainSync { initial = observed; observed?.pause() }
+            fun awaitFocusedText(label: String) {
+                remote.await("$label focused") { root ->
+                    root.focusedControlWithLabel { it.text?.toString() == label }
+                }
+            }
+            fun openFocusedChooser() {
+                remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
+                awaitFocusedText("First fixture")
+            }
+            fun openChooserFromTransport(transportLabel: String) {
+                remote.await("$transportLabel focused") { root ->
+                    root.focusedControlWithLabel { it.contentDescription?.toString() == transportLabel }
+                }
+                remote.press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+                awaitFocusedText("Choose Stream")
+                openFocusedChooser()
+            }
+            openChooserFromTransport("Play")
+            remote.press(android.view.KeyEvent.KEYCODE_BACK)
+            awaitFocusedText("Choose Stream")
+            awaitPlayer("cancellation preserves player and pause") { it === initial && it?.playWhenReady == false }
+            openFocusedChooser()
+            // Position changes after opening: commit must read it now, rather than use an opening snapshot.
+            instrumentation.runOnMainSync { observed?.seekTo(1_000) }
+            remote.press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+            awaitFocusedText("Second fixture")
+            remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
+            awaitPlayer("replacement ready at committed position while paused") {
+                it != null && it !== initial && it.playbackState == Player.STATE_READY && !it.playWhenReady && it.currentPosition == 1_000L
+            }
+            instrumentation.runOnMainSync { observed?.play() }
+            awaitPlayer("replacement actually advances") { it != null && it.currentPosition >= 1_500 }
+            var pausedReplacement: Player? = null
+            instrumentation.runOnMainSync { pausedReplacement = observed; observed?.seekTo(500) }
+            openChooserFromTransport("Pause")
+            remote.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
+            awaitPlayer("playing switch advances on another player") {
+                it != null && it !== pausedReplacement && it.playWhenReady && it.currentPosition >= 800
+            }
+        } finally { instrumentation.runOnMainSync { activity.finish() } }
     }
 
     private fun unknownStream(path: String) = Stream(SourceId("fixture"), path, "${host.url}/$path", Stream.Delivery.Unknown)

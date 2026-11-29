@@ -302,15 +302,6 @@ private fun EpisodeCard(episode: Episode, modifier: Modifier, onClick: () -> Uni
     }
 }
 
-/** The same episode: the same season and number, whatever else the Catalogue has learnt about it since. */
-private fun TitleReference.Episode.isSameAs(other: TitleReference.Episode?) = other != null && season == other.season && episode == other.episode
-
-private fun Episode.label(): String {
-    val numbering = reference.episode!!
-    val where = if (numbering.season == 0) "Special ${numbering.episode}" else "S${numbering.season} E${numbering.episode}"
-    return "$where · $name"
-}
-
 private fun SeriesDetails.metadataLine(): String = listOfNotNull(
     title.year?.toString(),
     seasons.count { !it.isSpecials }.takeIf { it > 0 }?.let { if (it == 1) "1 season" else "$it seasons" },

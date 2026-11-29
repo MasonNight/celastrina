@@ -1,0 +1,66 @@
+/home/mason/.t3/worktrees/celastrina/t3-e227deb3-8f14e1c856e71cef/gradlew check --console=plain
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:processResources NO-SOURCE
+> Task :build-logic:compileKotlin
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar
+> Task :build-logic:processTestResources NO-SOURCE
+> Task :checkCloudStreamImports
+> Task :build-logic:compileTestKotlin
+> Task :checkGlossaryNames
+> Task :checkGlossaryNames FAILED
+> Task :build-logic:compileTestJava NO-SOURCE
+> Task :build-logic:testClasses UP-TO-DATE
+> Task :build-logic:test
+> Task :build-logic:check
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':checkGlossaryNames'.
+> Use domain names from GLOSSARY.md:
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:24: request uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:24: PlayRequest uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:28: PlayRequest uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:30: request uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:31: kind uses the glossary's Avoid entry 'kind'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:31: Kind uses the glossary's Avoid entry 'kind'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:42: PlayRequest uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:47: stillUrl uses the glossary's Avoid entry 'url'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:91: requestFocus uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:93: item uses the glossary's Avoid entry 'item'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:94: item uses the glossary's Avoid entry 'item'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:100: list uses the glossary's Avoid entry 'list'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:105: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:106: list uses the glossary's Avoid entry 'list'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:106: scrollToItem uses the glossary's Avoid entry 'item'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:106: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:109: requestFocus uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:112: list uses the glossary's Avoid entry 'list'
+  app/src/main/java/dev/celastrina/app/PlayerScreen.kt:82: media3 uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerScreen.kt:160: media3 uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerStreamMenu.kt:8: request uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerStreamMenu.kt:8: PlayRequest uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerStreamMenu.kt:10: request uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerStreamMenu.kt:11: request uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:107: requestFocus uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:121: KEYCODE_MEDIA_PLAY_PAUSE uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:122: KEYCODE_MEDIA_PLAY uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:123: KEYCODE_MEDIA_PAUSE uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:124: KEYCODE_MEDIA_REWIND uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:125: KEYCODE_MEDIA_FAST_FORWARD uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:155: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:158: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:159: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:181: format uses the glossary's Avoid entry 'format'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:182: format uses the glossary's Avoid entry 'format'
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 4m 26s
+6 actionable tasks: 6 executed

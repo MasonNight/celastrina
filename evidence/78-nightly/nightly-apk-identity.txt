@@ -1,0 +1,3 @@
+package: name='dev.celastrina.debug' versionCode='1' versionName='0.0.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+application-label:'Celastrina Nightly'
+application: label='Celastrina Nightly' icon='res/drawable/nightly_icon.xml' banner='res/drawable/nightly_banner.xml'
