@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default launcher assets are selected by manifest placeholders in main builds;
+     debug selects Nightly artwork instead. Keep both available to manifest tooling. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/banner,@mipmap/ic_launcher" />
