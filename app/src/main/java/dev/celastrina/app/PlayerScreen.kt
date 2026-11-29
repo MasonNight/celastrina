@@ -54,6 +54,7 @@ data class PlayRequest(
     val title: String,
     val startAtMillis: Long = 0,
     val watching: Watching? = null,
+    val playWhenReady: Boolean = true,
 )
 
 /** Which Stream a [PlayRequest] plays. */
@@ -91,8 +92,8 @@ fun PlayerScreen(request: PlayRequest, failoverMemory: FailoverMemory, continueW
     }
     DisposableEffect(request.lookup) { onDispose { request.lookup.cancel() } }
     key(current) {
-        PlayingStream(current.request, failoverMemory, continueWatching, logger, actions) { chosen, startAtMillis ->
-            session = Session(current.request.copy(stream = chosen, startAtMillis = startAtMillis), current.number + 1)
+        PlayingStream(current.request, failoverMemory, continueWatching, logger, actions) { chosen, startAtMillis, playWhenReady ->
+            session = Session(current.request.copy(stream = chosen, startAtMillis = startAtMillis, playWhenReady = playWhenReady), current.number + 1)
         }
     }
 }
@@ -157,7 +158,7 @@ private fun PlayingStream(
     continueWatching: ContinueWatching,
     logger: Logger,
     actions: (androidx.media3.common.Player?) -> List<PlayerAction>,
-    playAgain: (StreamToPlay.Chosen, startAtMillis: Long) -> Unit,
+    playAgain: (StreamToPlay.Chosen, startAtMillis: Long, playWhenReady: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     var subtitleAppearance by remember { mutableStateOf(PlaybackPreferences(context).load().appearance) }
@@ -172,7 +173,7 @@ private fun PlayingStream(
     val ended = playback.ended
     if (ended != null) {
         GiveUpScreen(request.title, ended.reason, request.lookup, failoverMemory) { stream, handPicked ->
-            playAgain(StreamToPlay.Chosen(stream, handPicked), ended.positionMillis)
+            playAgain(StreamToPlay.Chosen(stream, handPicked), ended.positionMillis, ended.playWhenReady)
         }
         return
     }
@@ -195,7 +196,14 @@ private fun PlayingStream(
             },
             modifier = Modifier.fillMaxSize(),
         )
-        PlayerTransport(request.title, playback.player, actions(playback.player) + playbackMenuActions(playback.player) { subtitleAppearance = PlaybackPreferences(context).load().appearance })
+        val streamAction = chooseStreamAction(request) { stream ->
+            val player = playback.player ?: return@chooseStreamAction
+            playAgain(StreamToPlay.Chosen(stream, true), player.currentPosition, player.playWhenReady)
+        }
+        PlayerTransport(request.title, playback.player,
+            actions(playback.player) + streamAction + playbackMenuActions(playback.player) {
+                subtitleAppearance = PlaybackPreferences(context).load().appearance
+            })
         playback.notice?.let { CornerNotice(it.message()) }
     }
 }
