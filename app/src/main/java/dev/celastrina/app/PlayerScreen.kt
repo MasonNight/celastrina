@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.MaterialTheme
@@ -79,7 +80,7 @@ sealed interface StreamToPlay {
  * cancels the Lookup. When no Source has anything to play, it says what happened at each, with [onBack] and Choose Stream.
  */
 @Composable
-fun PlayerScreen(request: PlayRequest, failoverMemory: FailoverMemory, continueWatching: ContinueWatching, logger: Logger, actions: (androidx.media3.common.Player?) -> List<PlayerAction> = { emptyList() }, onBack: () -> Unit) {
+fun PlayerScreen(request: PlayRequest, failoverMemory: FailoverMemory, continueWatching: ContinueWatching, logger: Logger, actions: (Player?) -> List<PlayerAction> = { emptyList() }, onBack: () -> Unit) {
     var session by remember(request) { mutableStateOf<Session?>(null) }
     val current = session ?: when (val stream = request.stream) {
         is StreamToPlay.Chosen -> Session(request, number = 0)
@@ -157,7 +158,7 @@ private fun PlayingStream(
     failoverMemory: FailoverMemory,
     continueWatching: ContinueWatching,
     logger: Logger,
-    actions: (androidx.media3.common.Player?) -> List<PlayerAction>,
+    actions: (Player?) -> List<PlayerAction>,
     playAgain: (StreamToPlay.Chosen, startAtMillis: Long, playWhenReady: Boolean) -> Unit,
 ) {
     val context = LocalContext.current

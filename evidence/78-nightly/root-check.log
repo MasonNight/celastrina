@@ -1,0 +1,42 @@
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:processResources NO-SOURCE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :checkCloudStreamImports
+> Task :build-logic:compileTestKotlin UP-TO-DATE
+> Task :build-logic:compileTestJava NO-SOURCE
+> Task :build-logic:processTestResources NO-SOURCE
+> Task :build-logic:testClasses UP-TO-DATE
+> Task :build-logic:test UP-TO-DATE
+> Task :build-logic:check UP-TO-DATE
+> Task :checkGlossaryNames FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':checkGlossaryNames'.
+> Use domain names from GLOSSARY.md:
+  app/src/main/java/dev/celastrina/app/PlayerScreen.kt:81: media3 uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerScreen.kt:159: media3 uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:107: requestFocus uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:121: KEYCODE_MEDIA_PLAY_PAUSE uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:122: KEYCODE_MEDIA_PLAY uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:123: KEYCODE_MEDIA_PAUSE uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:124: KEYCODE_MEDIA_REWIND uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:125: KEYCODE_MEDIA_FAST_FORWARD uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:155: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:158: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:159: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:181: format uses the glossary's Avoid entry 'format'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:182: format uses the glossary's Avoid entry 'format'
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 4s
+6 actionable tasks: 2 executed, 4 up-to-date
