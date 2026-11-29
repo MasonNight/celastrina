@@ -1,5 +1,6 @@
 """Fake release/TV boundary: no network or device is used."""
 import hashlib
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -71,8 +72,8 @@ class ReleaseTest(unittest.TestCase):
                     self.assertFalse(any('install' in c for c in calls))
                 self.assertFalse(any('uninstall' in c for c in calls))
 
+    @unittest.skipIf(os.name == "nt", "POSIX fake adb executable; shell behavior runs on Linux CI")
     def test_shell_routes_launch_and_removal_to_selected_package(self):
-        import os
         import subprocess
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
