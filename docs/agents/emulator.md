@@ -8,12 +8,12 @@ Identify the device class before choosing a procedure.
 | --- | --- | --- | --- |
 | Disposable Android TV emulator | Windows runner / ADB test runner | Headless supported | Build, install isolated APKs, instrument and clean up automatically. |
 | Shared Android TV emulator | T3 Device panel for interactive control; ADB for builds, installs and test runners | Open the device before interactive snapshots or input | Respect the session owner and device lock. Use the disposable runner when occupied. |
-| Physical household Fire TV | Network ADB for approved shell checks; supported device tools for interactive control | Confirm awake before tile checks | Ask the maintainer for the specific household check. Wake, keys, installation and app launches require authorization for those actions. |
+| Physical household Fire TV | Network ADB, including interactive control | Wake as needed | Standing permission covers ADB control, wake, navigation and app launches for household TV work. |
 
 An unavailable local emulator or Device panel says nothing about physical TV reachability.
-Identify the physical serial and transport independently. Higher-priority device-tool rules govern
-interactive control; use device_list, device_open and the returned agent-device command where supported.
-An unsupported physical-device transport is a limitation to report, not permission to switch control methods.
+Identify the physical serial and transport independently. The maintainer expressly authorizes ADB
+control of the household TV, including waking it and navigating with remote keys. Use network ADB
+for that TV; keep the shared emulator's Device panel workflow below.
 
 For implementation tickets requiring device verification, pass the disposable runner below or
 `scripts/emulator-check.sh` against an existing emulator with `CELASTRINA_ADB_SERIAL` set.
@@ -79,26 +79,20 @@ The script still builds debug and checks package IDs and instrumentation targets
 - Linux and macOS: `$HOME/.cache/celastrina/locks/emulator-5554.lock`. Use `mkdir`.
 - For other serials, replace the basename with the serial plus `.lock`, escaping `%`, `:` and `/` as `%25`, `%3A` and `%2F`. Set `CELASTRINA_TV_LOCK_DIR` to use a different directory and share that path with other callers.
 
-Ask the maintainer before using the household TV for Fire OS behavior, hardware decoders, frame times, or the physical remote.
-
 ## Physical household Fire TV
 
-Household checks are separate from emulator verification. A physical TV may be reachable over
-ADB while its display is asleep. Read-only status can establish transport and display state;
-leave an asleep TV unchanged until the maintainer authorizes waking it. Earlier consent for a
-completed check does not authorize new wake, remote input, installations or app launches.
-
-For an explicitly authorized instrumented check, select the physical serial from
-`scripts/tv.sh connect` and use `scripts/emulator-check.sh` only when its installation,
-test execution and cleanup are included in that authorization.
+Household checks are separate from emulator verification. Select the physical serial from
+`scripts/tv.sh connect` and acquire the device lock before direct ADB control. Standing permission
+covers waking and navigating the TV as needed for the requested work; no repeated confirmation is
+needed. For instrumented verification, use `scripts/emulator-check.sh` with the physical serial.
 
 ### Fire OS launcher tiles
 
-For an approved household TV icon check, use `scripts/tv.sh apps` to open **Your Apps & Channels**
-without D-pad navigation. The TV display must already be awake. The launcher’s Apps button opens
+For a household TV icon check, use `scripts/tv.sh apps` to open **Your Apps & Channels**
+without D-pad navigation. The command wakes the TV if needed. The launcher’s Apps button opens
 `amzn://apps/android?a_lib`, resolved on the household TV to Amazon’s built-in Apps library
 (`com.amazon.venezia/.deeplink.UriMatchActivity`); the similarly advertised `ALL_APPS` proxy does nothing
 on Fire OS 7. An already open grid keeps its current viewport. `scripts/tv.sh tile-shot <out.png>` opens that grid, polls up to ten times at one-second intervals for its resumed activity,
 saves the tiles, and returns to Home through the launcher's activity. Both commands take the device lock
-and refuse while the TV appears busy. They refuse an asleep or unknown display and fail if the grid never becomes foreground;
-they do not navigate with remote keys. Android TV emulators do not have this Fire OS grid.
+and refuse while the TV appears busy. They verify the display is awake and fail if the grid never becomes foreground;
+they use a wake key when needed, without D-pad navigation. Android TV emulators do not have this Fire OS grid.

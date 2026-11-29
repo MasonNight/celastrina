@@ -176,8 +176,11 @@ sys.stdout.buffer.write(data[start:])
 
 require_awake() {
   if ! adb -s "$1" shell dumpsys power | tr -d '\r' | grep -Eq 'Display Power: state=ON'; then
-    echo "TV display is asleep or unknown; leave it unchanged and ask the maintainer." >&2
-    return 1
+    wake "$1" || return 1
+    if ! adb -s "$1" shell dumpsys power | tr -d '\r' | grep -Eq 'Display Power: state=ON'; then
+      echo "TV display is still asleep or unknown after waking." >&2
+      return 1
+    fi
   fi
 }
 

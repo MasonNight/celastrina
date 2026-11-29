@@ -20,8 +20,11 @@ from pathlib import Path
 args = ' '.join(sys.argv[1:])
 with open(os.environ['COMMAND_LOG'], 'a') as log:
     log.write(args + '\\n')
+if 'KEYCODE_WAKEUP' in args:
+    Path(os.environ['COMMAND_LOG'] + '.awake').touch()
 if 'dumpsys power' in args:
-    print('Display Power: state=' + ('OFF' if os.environ.get('ASLEEP') == '1' else 'ON'))
+    asleep = os.environ.get('ASLEEP') == '1' and not Path(os.environ['COMMAND_LOG'] + '.awake').exists()
+    print('Display Power: state=' + ('OFF' if asleep else 'ON'))
 if 'media_session' in args and os.environ.get('BUSY') == '1':
     print('package=other.app\\nstate=PlaybackState {state=3,')
 if 'date +%s' in args: print('1000')
@@ -105,12 +108,11 @@ if 'screencap' in args: sys.stdout.buffer.write(b'\\x89PNG\\r\\n\\x1a\\nfixture'
         self.assertTrue(data)
         self.assertFalse(locked)
 
-    def test_asleep_display_is_left_alone(self):
+    def test_asleep_display_is_woken_before_capture(self):
         result, log, data, locked = self.run_command('tile-shot', asleep=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('display is asleep or unknown', result.stderr)
-        self.assertNotIn('am start', log)
-        self.assertFalse(data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(log.index('KEYCODE_WAKEUP'), log.index('am start'))
+        self.assertTrue(data)
         self.assertFalse(locked)
 
     def test_successful_start_without_grid_times_out_without_capture(self):
