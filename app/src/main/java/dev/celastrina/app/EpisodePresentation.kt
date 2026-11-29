@@ -11,4 +11,3 @@ internal fun Episode.label(): String {
     val where = if (numbering.season == 0) "Special ${numbering.episode}" else "S${numbering.season} E${numbering.episode}"
     return "$where · $name"
 }
-
