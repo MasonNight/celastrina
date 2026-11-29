@@ -15,8 +15,11 @@ securely; never generate a new key per CI run. Missing inputs fail before releas
 creation. Do not copy the stable signing key into this channel.
 
 The nightly environment was created during #79 implementation with a main-only
-branch policy. Nightly credentials and certificate pin still require provisioning. No secret
-values were read or printed and no release was published.
+branch policy. The five Nightly environment secrets and NIGHTLY_CERTIFICATE_SHA256 are now
+provisioned with a dedicated persistent Nightly key. The independently verified
+public certificate pin is recorded in scripts/nightly-certificate.sha256.
+The maintainer requested provisioning without backups. Secret values are never
+printed or committed; the stable release signing identity remains separate.
 
 The APK is the debug variant with dev.celastrina.debug / Celastrina Nightly
 identity, signed with the persistent Nightly key and v2/v3 signatures. Its name is
