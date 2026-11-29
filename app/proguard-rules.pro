@@ -53,6 +53,7 @@
 # The redirected HLS test calls these Media3 APIs from the test APK and implements the error callback.
 -keep interface androidx.media3.exoplayer.ExoPlayer {
     void release();
+    boolean isReleased();
 }
 -keep interface androidx.media3.common.Player {
     void addListener(androidx.media3.common.Player$Listener);

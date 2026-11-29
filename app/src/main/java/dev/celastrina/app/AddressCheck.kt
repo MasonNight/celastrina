@@ -19,7 +19,10 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
 /** Runs the checks Failover requests. A Candidate keeps its in-flight check when chosen for playback. */
-internal class AddressChecks(private val scope: CoroutineScope) {
+internal class AddressChecks(
+    private val scope: CoroutineScope,
+    private val check: suspend (Stream) -> PlayerEvent.AddressCheckAnswer,
+) {
     private val jobs = mutableMapOf<Stream, Job>()
 
     /** Called on the player thread when Failover's requests may have changed. */
@@ -29,7 +32,7 @@ internal class AddressChecks(private val scope: CoroutineScope) {
         for (candidate in requested) {
             jobs.getOrPut(candidate) {
                 scope.launch(start = CoroutineStart.LAZY) {
-                    val answer = candidate.checkAddress()
+                    val answer = check(candidate)
                     jobs.remove(candidate)
                     onAnswer(PlayerEvent.CandidateAddressChecked(candidate, answer))
                 }
