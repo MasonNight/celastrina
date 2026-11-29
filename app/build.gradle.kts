@@ -51,6 +51,8 @@ android {
         versionCode = releaseVersion?.code ?: 1
         versionName = releaseVersion?.name ?: "0.0.0"
         manifestPlaceholders["appName"] = "Celastrina"
+        manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
+        manifestPlaceholders["appBanner"] = "@drawable/banner"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "TMDB_API_KEY", "\"${tmdbApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
@@ -85,8 +87,10 @@ android {
             }
         }
         debug {
+            manifestPlaceholders["appIcon"] = "@drawable/nightly_icon"
+            manifestPlaceholders["appBanner"] = "@drawable/nightly_banner"
             applicationIdSuffix = if (isolatedDeviceCheck) ".debug.devicecheck" else ".debug"
-            manifestPlaceholders["appName"] = if (isolatedDeviceCheck) "Celastrina Debug Test" else "Celastrina Dev"
+            manifestPlaceholders["appName"] = if (isolatedDeviceCheck) "Celastrina Debug Test" else "Celastrina Nightly"
         }
     }
 
@@ -125,6 +129,9 @@ android {
  * debug APK; the release pipeline runs `verifyReleaseApk`.
  */
 abstract class VerifyApk : DefaultTask() {
+    @get:Input abstract val expectedPackage: Property<String>
+    @get:Input abstract val expectedLabel: Property<String>
+    @get:Input abstract val nightlyArtwork: Property<Boolean>
     @get:Input abstract val needsBaselineProfile: Property<Boolean>
     @get:InputFiles abstract val apkFolder: DirectoryProperty
     @get:Internal abstract val artifactsLoader: Property<BuiltArtifactsLoader>
@@ -147,6 +154,13 @@ abstract class VerifyApk : DefaultTask() {
             check(process.waitFor() == 0) { "aapt2 failed on $apk: $out" }
         }.toString()
         return buildList {
+            val packageName = Regex("""^package: name='([^']+)'""", RegexOption.MULTILINE).find(badging)?.groupValues?.get(1)
+            if (packageName != expectedPackage.get()) add("package is $packageName, expected ${expectedPackage.get()}")
+            if ("application-label:'${expectedLabel.get()}'" !in badging) add("missing application label ${expectedLabel.get()}")
+            val icon = if (nightlyArtwork.get()) "nightly_icon" else "ic_launcher"
+            val banner = if (nightlyArtwork.get()) "nightly_banner" else "banner"
+            if (!Regex("""application: .*icon='[^']*/$icon\.(?:png|xml)'""").containsMatchIn(badging)) add("missing $icon launcher icon")
+            if (!Regex("""application: .*banner='[^']*/$banner\.(?:png|xml)'""").containsMatchIn(badging)) add("missing $banner TV banner")
             nativeCode.forEach { add("contains native code $it (Celastrina ships none; see the packaging block)") }
             // aapt2 34 prints sdkVersion:'25', aapt2 35 prints minSdkVersion:'25'.
             val minSdk = Regex("""^(?:min)?[sS]dkVersion:'(\d+)'""", RegexOption.MULTILINE).find(badging)?.groupValues?.get(1)
@@ -193,6 +207,19 @@ androidComponents {
         tasks.register<VerifyApk>("verify${variant.name.replaceFirstChar(Char::uppercase)}Apk") {
             group = "verification"
             description = "Checks the ${variant.name} APK against Celastrina's platform rules."
+            expectedPackage.set("dev.celastrina" + when {
+                variant.buildType == "debug" && isolatedDeviceCheck -> ".debug.devicecheck"
+                variant.buildType == "debug" -> ".debug"
+                isolatedDeviceCheck -> ".devicecheck"
+                else -> ""
+            })
+            expectedLabel.set(when {
+                variant.buildType == "debug" && isolatedDeviceCheck -> "Celastrina Debug Test"
+                variant.buildType == "debug" -> "Celastrina Nightly"
+                isolatedDeviceCheck -> "Celastrina Release Test"
+                else -> "Celastrina"
+            })
+            nightlyArtwork.set(variant.buildType == "debug")
             needsBaselineProfile.set(variant.buildType == "release")
             apkFolder.set(variant.artifacts.get(SingleArtifact.APK))
             artifactsLoader.set(variant.artifacts.getBuiltArtifactsLoader())

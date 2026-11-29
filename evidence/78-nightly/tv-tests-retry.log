@@ -1,0 +1,49 @@
+.E....E..
+======================================================================
+ERROR: test_asleep_display_is_woken_before_capture (test_tv_apps.AppsCommandsTest.test_asleep_display_is_woken_before_capture)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/mason/.t3/worktrees/celastrina/t3-ce41854f-c723f7f9d0b8c0f4/scripts/test_tv_apps.py", line 112, in test_asleep_display_is_woken_before_capture
+    result, log, data, locked = self.run_command('tile-shot', asleep=True)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mason/.t3/worktrees/celastrina/t3-ce41854f-c723f7f9d0b8c0f4/scripts/test_tv_apps.py", line 60, in run_command
+    result = subprocess.run(args, env=env, capture_output=True, text=True, timeout=20)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/subprocess.py", line 1207, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/subprocess.py", line 2060, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/usr/lib/python3.11/subprocess.py", line 1251, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['bash', '/home/mason/.t3/worktrees/celastrina/t3-ce41854f-c723f7f9d0b8c0f4/scripts/tv.sh', 'tile-shot', '/tmp/tmpyf2xm_kk/tile.png']' timed out after 20 seconds
+
+======================================================================
+ERROR: test_successful_start_without_grid_times_out_without_capture (test_tv_apps.AppsCommandsTest.test_successful_start_without_grid_times_out_without_capture)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/mason/.t3/worktrees/celastrina/t3-ce41854f-c723f7f9d0b8c0f4/scripts/test_tv_apps.py", line 119, in test_successful_start_without_grid_times_out_without_capture
+    result, log, data, locked = self.run_command('tile-shot', stuck=True)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mason/.t3/worktrees/celastrina/t3-ce41854f-c723f7f9d0b8c0f4/scripts/test_tv_apps.py", line 60, in run_command
+    result = subprocess.run(args, env=env, capture_output=True, text=True, timeout=20)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/subprocess.py", line 1207, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/subprocess.py", line 2060, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/usr/lib/python3.11/subprocess.py", line 1251, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['bash', '/home/mason/.t3/worktrees/celastrina/t3-ce41854f-c723f7f9d0b8c0f4/scripts/tv.sh', 'tile-shot', '/tmp/tmp1x5q86yy/tile.png']' timed out after 20 seconds
+
+----------------------------------------------------------------------
+Ran 9 tests in 120.831s
+
+FAILED (errors=2)
