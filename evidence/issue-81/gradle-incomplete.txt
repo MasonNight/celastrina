@@ -1,0 +1,8 @@
+Picked up JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1
+Starting a Gradle Daemon, 1 busy Daemon could not be reused, use --status for details
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:processResources NO-SOURCE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
