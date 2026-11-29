@@ -32,3 +32,26 @@ Local Device tools report no Android Emulator installation. No instrumented test
 TV readability/focus inspection, side-by-side coexistence or data-preserving update
 on a device is claimed. Nightly signing secrets and the certificate pin remain
 unprovisioned. No Nightly release or live retention operation has run.
+
+## Post-review validation
+
+Source `091b4d5bea02d025c387ef725eeb13c1b82180a2`, after all seven tickets and
+review corrections: the same serialized host-check command passed in 2m 10s
+(exit 0; 98 tasks, 29 executed and 69 up to date). The retained final log covers
+compilation, 342 reported unit tests with zero failures/errors/skips, lint,
+source checks and Nightly APK verification.
+
+The complete Python script suite passed 32 tests with three skips in 17.261s:
+`python3 -B -m unittest discover -s scripts -p 'test_*.py'`.
+
+The spec's omitted instrumentation gate is corrected: release gates now execute
+PlayerTransportTest and PlaybackPreferencesTest alongside existing playback and
+screen fixtures. The three standards heuristics are addressed by typed menu
+pages, typed subtitle preferences with saved-string compatibility, and shared
+Episode identity/label helpers preserving Special labels. Windows POSIX fake
+execution is skipped consistently with existing shell tests; other release
+verification tests still run there.
+
+CI/emulator results are assessed separately. These host results do not establish
+instrumented behavior, signed Nightly publication, actual two-build device update,
+or physical TV readability/focus. Signing inputs and pin still need provisioning.
