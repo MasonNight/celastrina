@@ -152,11 +152,11 @@ internal fun PlayerTransport(
                         Text("−${playbackTime((duration - position).coerceAtLeast(0))}")
                     }
                     Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        actions.forEachIndexed { index, action ->
+                        actions.forEachIndexed { actionPosition, action ->
                             Button(onClick = { menu = action }, modifier = Modifier.focusRequester(bottom.getValue(action.id)).focusProperties {
                                 up = play; down = FocusRequester.Cancel
-                                left = actions.getOrNull(index - 1)?.let { bottom.getValue(it.id) } ?: FocusRequester.Cancel
-                                right = actions.getOrNull(index + 1)?.let { bottom.getValue(it.id) } ?: FocusRequester.Cancel
+                                left = actions.getOrNull(actionPosition - 1)?.let { bottom.getValue(it.id) } ?: FocusRequester.Cancel
+                                right = actions.getOrNull(actionPosition + 1)?.let { bottom.getValue(it.id) } ?: FocusRequester.Cancel
                             }) { Text(action.label) }
                         }
                     }
