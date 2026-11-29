@@ -242,15 +242,16 @@ class ScreenSmokeTest {
         fun hasLabel(label: String) = labels.any { it.contains(label, ignoreCase = true) }
         fun focusedLabelContains(label: String) = focusedLabels.any { it.contains(label, ignoreCase = true) }
 
-        fun read(node: AccessibilityNodeInfo) {
+        fun read(node: AccessibilityNodeInfo, parentControlFocused: Boolean = false) {
             if (!node.isVisibleToUser) return
-            // Input focus belongs to this node. A focused Compose root does not focus every button.
-            val focused = node.isFocused
-            hasInputFocus = hasInputFocus || focused
             val readable = listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
+            // Labels can be children of a focused Button/Card. Never inherit a focused root's state.
+            val controlFocused = parentControlFocused || (node.isFocused && (node.isClickable || node.isLongClickable))
+            val labelFocused = controlFocused || node.isFocused
+            hasInputFocus = hasInputFocus || node.isFocused
             labels.addAll(readable)
-            if (focused) focusedLabels.addAll(readable)
-            repeat(node.childCount) { node.getChild(it)?.let { child -> read(child) } }
+            if (labelFocused) focusedLabels.addAll(readable)
+            repeat(node.childCount) { node.getChild(it)?.let { child -> read(child, controlFocused) } }
         }
 
         override fun toString() = "labels=$labels, focused=$hasInputFocus $focusedLabels"

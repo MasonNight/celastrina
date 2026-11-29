@@ -2,6 +2,11 @@
 # Separate instrumentation DEX calls these entry points; app R8 cannot see those callers.
 # Keep the compiler-generated lambda factory, fixture builders and observed playback state,
 # rather than entire Compose or Media3 packages.
+# Instrumentation installs its composable fixture through the Kotlin default-argument bridge.
+-keep class androidx.activity.compose.ComponentActivityKt {
+    public static void setContent(...);
+    public static void setContent$default(...);
+}
 -keep class androidx.compose.runtime.internal.ComposableLambdaKt {
     public static androidx.compose.runtime.internal.ComposableLambda composableLambdaInstance(int, boolean, java.lang.Object);
 }
