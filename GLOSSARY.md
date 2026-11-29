@@ -133,6 +133,11 @@ _Avoid_: Unavailable, dead
 Automatically moving playback to another Stream for the same Title when the current one doesn't work.
 _Avoid_: Auto-switch, fallback
 
+**Playback session**:
+One run of playback for a Title or Episode, starting when a Stream is chosen. Failover can change Streams within that
+session. Leaving playback or reaching Give up ends it. Retry or choosing another Stream after Give up starts a new
+session from the last known position.
+
 **Candidate**:
 A Stream Failover may move to: one this TV can decode, in the Household's Source order.
 _Avoid_: Option, alternative, backup

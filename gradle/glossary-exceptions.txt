@@ -20,7 +20,8 @@ app/src/main/java/dev/celastrina/app/Media3FailoverEvents.kt ERROR_CODE_DECODING
 app/src/main/java/dev/celastrina/app/MediaCodecDecoders.kt MediaCodecDecoders videoMimeType
 app/src/main/java/dev/celastrina/app/NotPlayableBadge.kt kind
 app/src/main/java/dev/celastrina/app/PlaybackHttp.kt userAgent
-app/src/main/java/dev/celastrina/app/PlayerScreen.kt Media3FailoverEvents MediaCodecDecoders PlayRequest SHOW_BUFFERING_WHEN_PLAYING content request requestFocus setDefaultRequestProperties setMediaItem setMediaSourceFactory setMimeType setShowBuffering subtitleMimeType toMediaItem url
+app/src/main/java/dev/celastrina/app/PlaybackSession.kt Media3FailoverEvents MediaCodecDecoders PlayRequest request setDefaultRequestProperties setMediaItem setMediaSourceFactory setMimeType subtitleMimeType toMediaItem url
+app/src/main/java/dev/celastrina/app/PlayerScreen.kt MediaCodecDecoders PlayRequest SHOW_BUFFERING_WHEN_PLAYING content request requestFocus setShowBuffering
 app/src/main/java/dev/celastrina/app/ResumeScreen.kt MediaCodecDecoders PlayRequest
 app/src/main/java/dev/celastrina/app/SearchScreen.kt Kind kind posterUrl query requestFocus type
 app/src/main/java/dev/celastrina/app/SeriesDetailScreen.kt PlayRequest backdropUrl index logoUrl metadataLine request seasonIndex selectedTabIndex stillUrl

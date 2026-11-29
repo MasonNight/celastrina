@@ -3,8 +3,10 @@ package dev.celastrina.app
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import androidx.annotation.OptIn
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -18,6 +20,7 @@ import dev.celastrina.core.failover.PlayerEvent
 import dev.celastrina.core.failover.PlayerFault
 import dev.celastrina.core.failover.SourceSummary
 import dev.celastrina.core.failover.FailoverReason
+import dev.celastrina.core.household.ContinueWatching
 import dev.celastrina.core.port.Clock
 import dev.celastrina.core.port.Decoders
 import dev.celastrina.core.port.Logger
@@ -29,8 +32,11 @@ import dev.celastrina.core.source.SourceId
 import dev.celastrina.core.source.SourceKind
 import dev.celastrina.core.source.SourceLookup
 import dev.celastrina.core.source.Stream
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -46,6 +52,7 @@ import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -131,46 +138,59 @@ class FailoverPlaybackTest {
     }
 
     @Test
-    fun dead_hosts_are_checked_while_a_stream_loads_and_failover_reaches_the_working_stream() {
+    @OptIn(UnstableApi::class)
+    fun failover_releases_the_player_and_starts_the_checked_candidate_at_the_resume_position() = runBlocking(Dispatchers.Main) {
         val starting = unknownStream("starting.mp4").copy(delivery = Stream.Delivery.Progressive)
         val dead = unknownStream("dead-one")
         val alsoDead = unknownStream("dead-two").let { it.copy(url = it.url.replace("127.0.0.1", "localhost")) }
         val working = unknownStream("file")
-        val failover = failover(starting, dead, alsoDead, working)
-
-        runBlocking(Dispatchers.Main) {
-            val checks = AddressChecks(this)
-            val checkedDead = mutableSetOf<Stream>()
-            val switched = CompletableDeferred<FailoverStep>()
-            var workingChecked = false
-            fun checkAddresses() {
-                checks.update(failover) { event ->
-                    failover.on(event)
-                    if (event.candidate in listOf(dead, alsoDead) && event.answer is PlayerEvent.AddressCheckHttpError) {
-                        checkedDead += event.candidate
-                    }
-                    if (event.candidate == working && event.answer is PlayerEvent.AddressChecked) workingChecked = true
-                    if (checkedDead.size == 2 && workingChecked) host.releaseStartingStream()
-                    checkAddresses()
+        val lookup = Lookup(
+            listOf(SourceLookup(StreamSource(starting.sourceId), LookupOutcome.Streams(listOf(starting, dead, alsoDead, working)))),
+            Clock.System.nowMillis(),
+        )
+        val chosen = StreamToPlay.Chosen(starting, handPicked = false)
+        val request = PlayRequest(chosen, TitleLookup(MutableStateFlow(lookup), {}, {}), "Fixture", startAtMillis = 6_000)
+        val files = FileStorage(storage.root)
+        val players = mutableListOf<ExoPlayer>()
+        var replacementStart: Long? = null
+        val checked = mutableMapOf<Stream, PlayerEvent.AddressCheckAnswer>()
+        val background = setOf(dead, alsoDead, working)
+        val session = PlaybackSession(
+            request,
+            FailoverMemory(files, Clock.System),
+            ContinueWatching(files, Clock.System),
+            Logger.StandardOut,
+            checkAddress = { candidate ->
+                candidate.checkAddress().also { answer ->
+                    checked[candidate] = answer
+                    // Let the session consume the final background answer before failing the initial load.
+                    if (checked.keys.containsAll(background)) main.post { host.releaseStartingStream() }
                 }
+            },
+        ) { stream, startAtMillis ->
+            if (players.isNotEmpty()) {
+                assertTrue(players.single().isReleased)
+                assertEquals(working.copy(url = "${host.url}/video", delivery = Stream.Delivery.Progressive), stream)
+                assertEquals(1_000L, startAtMillis) // Failover rewinds five seconds.
             }
-            player = newPlayer(instrumentation.targetContext, starting, startAtMillis = 0).apply {
-                addListener(Media3FailoverEvents(this) { event ->
-                    failover.on(event)?.let { switched.complete(it) }
-                })
+            newPlayer(instrumentation.targetContext, stream, startAtMillis).also {
+                players += it
+                if (stream.id == working.id) replacementStart = it.currentPosition
             }
-            checkAddresses()
-
-            val next = assertIs<FailoverStep.Switch>(withTimeout(PLAYBACK_WAIT_MILLIS) { switched.await() })
-            assertEquals(setOf(dead, alsoDead), checkedDead)
-            assertEquals(working.copy(url = "${host.url}/video", delivery = Stream.Delivery.Progressive), next.stream)
-            assertNull(failover.addressCheck)
-            player?.release()
-            player = newPlayer(instrumentation.targetContext, next.stream, next.startAtMillis)
         }
-
-        assertTrue(waitFor(PLAYBACK_WAIT_MILLIS, CountDownLatch(1)) { (player?.currentPosition ?: 0) >= 1_000 },
-            "The working Stream never got 1 s in")
+        val running = launch { session.run() }
+        try {
+            withTimeout(PLAYBACK_WAIT_MILLIS) {
+                while (players.size < 2 || players.last().currentPosition < 1_500) delay(25)
+            }
+            assertEquals(1_000L, replacementStart)
+            assertEquals(404, assertIs<PlayerEvent.AddressCheckHttpError>(checked[dead]).status)
+            assertEquals(404, assertIs<PlayerEvent.AddressCheckHttpError>(checked[alsoDead]).status)
+            assertEquals(1, host.redirectRequests.get(), "The Candidate's Address check should be reused")
+        } finally {
+            running.cancelAndJoin()
+        }
+        assertTrue(players.last().isReleased)
     }
 
     private fun unknownStream(path: String) = Stream(SourceId("fixture"), path, "${host.url}/$path", Stream.Delivery.Unknown)
@@ -261,6 +281,7 @@ class FailoverPlaybackTest {
         private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
         val url = "http://127.0.0.1:${server.localPort}"
         val receivedRequest = AtomicBoolean()
+        val redirectRequests = AtomicInteger()
         private val closing = CountDownLatch(1)
         private val startingStreamMayFail = CountDownLatch(1)
 
@@ -308,8 +329,10 @@ class FailoverPlaybackTest {
                     socket.send(padded.toByteArray(), "application/dash+xml; charset=UTF-8")
                 }
                 path.startsWith("/dash/") -> socket.send(assets.open(path.removePrefix("/")).use { it.readBytes() }, "video/mp4")
-                path == "/file" ->
+                path == "/file" -> {
+                    redirectRequests.incrementAndGet()
                     out.write("HTTP/1.1 302 Found\r\nLocation: $url/video\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                }
                 path == "/video" -> socket.send(assets.open("video.mp4").use { it.readBytes() }, "video/mp4")
                 path == "/slow" -> {
                     out.write("HTTP/1.1 200 OK\r\nContent-Length: 1024\r\nConnection: close\r\n\r\n#EXT".toByteArray())
