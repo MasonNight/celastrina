@@ -16,7 +16,8 @@ publishing. Choosing Current or cancelling leaves playback alone.
 Normal playback lifecycle reapplies preferences. No automatic advance is added.
 
 Integration ancestry: began at 1152e7b; merged subsequent integration updates.
-See git history for the final merged tip.
+Merged integration tip 2289db80b398de35bd25ff00c4064d3c2dff9c7a after
+implementation commit 0173f7a.
 
 Verification:
 - git diff --check: passed.
@@ -26,7 +27,8 @@ Verification:
   narrow external API exceptions; integration also fixed its player vocabulary.
 - Same command retry: stopped on root's operational instruction to consolidate
   full integration checks because concurrent worktrees contend shared caches.
-  Retry had only emitted daemon startup; no app compilation or passing check claim.
+  Retry exited 143 after its wrapper received SIGTERM; only daemon startup
+  was emitted. No app compilation or passing check claim.
 - Device discovery: devices=[]; Android platform unavailable:
   "Android Emulator is missing from /home/mason/.local/opt. Install it in Android Studio's SDK Manager."
   No device input via adb or ssh was attempted.

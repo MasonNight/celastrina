@@ -1,2 +1,3 @@
 /home/mason/.t3/worktrees/celastrina/t3-e227deb3-8f14e1c856e71cef/gradlew check --console=plain
 Starting a Gradle Daemon, 3 busy and 1 stopped Daemons could not be reused, use --status for details
+Remove shutdown hook failed
