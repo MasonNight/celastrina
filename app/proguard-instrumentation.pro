@@ -70,3 +70,13 @@
 -keep class androidx.compose.ui.focus.FocusRequester {
     public void requestFocus();
 }
+
+# Fixture composition also calls these file-level APIs, which can disappear entirely.
+-keep class androidx.tv.material3.MaterialThemeKt { public static *; }
+-keep class androidx.tv.material3.ButtonKt { public static *; }
+-keep class androidx.compose.ui.focus.FocusRequesterModifierKt { public static *; }
+
+# AndroidX test infrastructure may use the future adapter even when app callers do not.
+-keep class androidx.concurrent.futures.CallbackToFutureAdapter { public *; }
+-keep class androidx.concurrent.futures.CallbackToFutureAdapter$Completer { public *; }
+-keep interface androidx.concurrent.futures.CallbackToFutureAdapter$Resolver { *; }
