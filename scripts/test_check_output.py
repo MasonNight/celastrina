@@ -19,11 +19,13 @@ class CheckOutputTest(unittest.TestCase):
                 (root / 'hold').touch()
                 (root / 'child.py').write_text(
                     'from pathlib import Path\nimport sys, time\n'
+                    'sys.stdout.reconfigure(newline="\\r\\n")\n'
                     'print("started", flush=True)\n'
                     'while Path("hold").exists(): time.sleep(.02)\n'
                     'print("diagnostic", file=sys.stderr, flush=True)\n'
                     'sys.stdout.buffer.write("final café".encode("utf-8"))\n', encoding='utf-8')
                 code = (
+                    'import sys; sys.stdout.reconfigure(newline="\\r\\n"); '
                     'from pathlib import Path; from check_output import run_logged; '
                     'raise SystemExit(run_logged([' + repr(sys.executable) + ', "child.py"], '
                     'Path("check.log"), cwd=Path.cwd(), label="example", quiet_seconds=.15))')
