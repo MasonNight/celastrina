@@ -2,7 +2,7 @@
 # Checks how an APK is signed: with APK Signature Schemes v2 and v3, by exactly one signer.
 #
 #   scripts/verify-apk-signature.sh <apk>            print the signing certificate's SHA-256 fingerprint
-#   scripts/verify-apk-signature.sh --release <apk>  also require an RSA 4096 key whose fingerprint is the one in README.md
+#   scripts/verify-apk-signature.sh --release <apk>  also require an RSA 4096 key whose fingerprint is the one in INSTALL.md
 #
 # Uses apksigner from the newest numbered build-tools under $ANDROID_HOME (apksigner.bat on Windows, from Git Bash).
 set -euo pipefail
@@ -46,8 +46,8 @@ if $release; then
   [ "$algorithm" = RSA ] || fail "the signing key is $algorithm, not RSA"
   bits="$(signer_field "key size (bits)")"
   [ "$bits" = 4096 ] || fail "the signing key is $bits bits, not 4096"
-  # The README records the fingerprint, colon-separated as keytool prints it, on the line after this marker.
-  recorded="$(sed -n '/<!-- release-certificate-sha256 -->/{n;p;}' "$REPO/README.md" | tr -d '`: \r' | tr 'A-F' 'a-f')"
-  [[ "$recorded" =~ ^[0-9a-f]{64}$ ]] || fail "README.md records no release certificate fingerprint (see docs/release-keystore.md)"
-  [ "$recorded" = "$fingerprint" ] || fail "signed with certificate $fingerprint, but README.md records $recorded"
+  # INSTALL.md records the fingerprint, colon-separated as keytool prints it, on the line after this marker.
+  recorded="$(sed -n '/<!-- release-certificate-sha256 -->/{n;p;}' "$REPO/INSTALL.md" | tr -d '`: \r' | tr 'A-F' 'a-f')"
+  [[ "$recorded" =~ ^[0-9a-f]{64}$ ]] || fail "INSTALL.md records no release certificate fingerprint (see docs/release-keystore.md)"
+  [ "$recorded" = "$fingerprint" ] || fail "signed with certificate $fingerprint, but INSTALL.md records $recorded"
 fi

@@ -83,5 +83,5 @@ fun AboutScreen(appVersion: String, onBack: () -> Unit) {
     }
 }
 
-/** TMDB's required wording, word for word. The README carries it too. */
+/** TMDB's required wording, word for word, displayed in About. */
 const val TMDB_DISCLAIMER = "This product uses the TMDB API but is not endorsed or certified by TMDB."

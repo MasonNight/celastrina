@@ -107,7 +107,7 @@ jobs:
       - name: Forget the signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
-      # v2 and v3, an RSA 4096 key, and the certificate the README records.
+      # v2 and v3, an RSA 4096 key, and the certificate INSTALL.md records.
       - name: Signature
         run: scripts/verify-apk-signature.sh --release app/build/outputs/apk/release/app-release.apk
       - name: Publish

@@ -1,28 +1,48 @@
 # Celastrina
 
-An open-source streaming app for Fire TV that lets a household browse movies and series with rich artwork and play them from whichever Source can currently serve them.
+Celastrina is an open-source streaming app for Android TV, Google TV and Fire TV. Browse movies and series with rich artwork, search for something to watch, and play it using your household's Sources—all with your TV remote.
+
+The Catalogue shows what exists to watch; your Sources determine what you can play. Connect your Jellyfin or Emby server, add a Stremio-compatible add-on, or import third-party Extensions that provide Sources. A fresh installation starts with no Sources, and Celastrina ships no Extensions.
+
+Save titles to your Watchlist, pick up from Continue watching, and let automatic Failover try another Stream when playback fails.
 
 ## Installing
 
-Point your AI agent at [INSTALL.md](INSTALL.md), the Install Runbook: it installs, updates and uninstalls Celastrina on
-your Fire TV over ADB from macOS, Linux or Windows, and asks you only for what it can't do itself.
+You'll need a compatible TV running Android 7.1 (API 25) or newer and a macOS, Linux or Windows computer. Android-based Fire TVs running Fire OS 6 or newer are included; Vega OS devices cannot run the app. Device coverage includes Fire OS 7 and Android TV emulator checks, rather than every physical TV model.
 
-## Releases
+Follow the [installation guide](INSTALL.md#install-it-yourself) to download the APK, connect your TV and install it. The guide includes separate connection steps for Fire TV and Android/Google TV, plus updates and Source setup.
 
-Each [GitHub Release](https://github.com/MasonNight/celastrina/releases) holds `celastrina-<version>.apk` and its
-`SHA256SUMS`. Every release is signed with the same key, whose certificate has this SHA-256 fingerprint:
+If you'd prefer an AI agent to handle installation, copy this prompt:
 
-<!-- release-certificate-sha256 -->
-`79:BB:5C:DC:7A:B5:0E:08:42:42:DF:F8:39:EB:37:53:D8:21:8F:CD:C7:42:6A:59:DA:15:F5:6A:9C:3C:21:71`
+> Install Celastrina on my TV using https://github.com/MasonNight/celastrina/blob/main/INSTALL.md. Follow its agent runbook, help me enable debugging and connect my TV, and ask me for anything you cannot do yourself.
 
-Check a download with `apksigner verify --print-certs celastrina-<version>.apk`: its `certificate SHA-256 digest` is this
-fingerprint, without the colons, in lower case.
+## Development
 
-## Attribution
+Clone the repository and set up **JDK 17**, **Python 3**, and the **Android SDK** with platform 35, build-tools 34.0.0 and platform-tools. Use the included Gradle wrapper. The [build-machine setup guide](docs/agents/build-machine.md) covers macOS, Linux and Windows, including environment variables and SDK installation.
 
-<img src="docs/images/tmdb-logo.svg" alt="TMDB" width="240">
+From the checkout root, build a development APK:
 
-This product uses the TMDB API but is not endorsed or certified by TMDB.
+```sh
+./gradlew :app:assembleDebug
+```
+
+On Windows, use `./gradlew.bat :app:assembleDebug` in PowerShell. The APK is at `app/build/outputs/apk/debug/app-debug.apk`.
+
+After [connecting your TV](INSTALL.md#connect-your-tv), install it using the serial listed by `adb devices`:
+
+```sh
+adb -s <serial> install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Open **Celastrina Dev** from the TV's apps. It lives alongside the release app with separate data. A TMDB key isn't needed to build; to browse the Catalogue, set `TMDB_API_KEY` in your user-level Gradle properties before building, or set your own key in the app's Settings. Keep keys out of the checkout.
+
+Run host checks before submitting changes:
+
+```sh
+python3 -B scripts/host-check.py
+```
+
+On Windows, use `python -B scripts/host-check.py`. See [on-device checks](docs/agents/emulator.md) for emulator and TV testing. Finish host checks before running device checks in the same checkout.
 
 ## License
 

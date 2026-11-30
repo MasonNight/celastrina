@@ -7,8 +7,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The Install Runbook (INSTALL.md) is read by agents, so nothing compiles it. These checks keep the two facts it shares
- * with the code from drifting: the `protocol_version`s it supports, the signing certificate's fingerprint, and the
+ * The Install Runbook (INSTALL.md) is read by agents, so nothing compiles it. These checks keep the facts it shares
+ * with the code from drifting: the `protocol_version`s it supports and the
  * provider commands its jobs call (written `call <command> '<JSON arguments>'`).
  */
 class InstallRunbookTest {
@@ -22,7 +22,7 @@ class InstallRunbookTest {
             match.groupValues[1] to Regex(""""([a-z_]+)":""").findAll(match.groupValues[2]).map { it.groupValues[1] }.toSet()
         }.toList()
 
-    /** The line after an HTML-comment marker, as INSTALL.md and README.md record machine-checked facts. */
+    /** The line after an HTML-comment marker, as INSTALL.md records machine-checked facts. */
     private fun File.lineAfter(marker: String): String {
         val lines = readLines()
         val at = lines.indexOfFirst { it.trim() == "<!-- $marker -->" }
@@ -40,13 +40,6 @@ class InstallRunbookTest {
             "INSTALL.md supports protocol_version $supported, but the app reports ${ConfigurationService.PROTOCOL_VERSION}. " +
                 "Update the runbook for the new protocol, then add the version to its supported list.",
         )
-    }
-
-    @Test
-    fun the_runbook_publishes_the_same_signing_fingerprint_as_the_readme() {
-        val marker = "release-certificate-sha256"
-
-        assertEquals(File(repository, "README.md").lineAfter(marker), File(repository, "INSTALL.md").lineAfter(marker))
     }
 
     @Test
