@@ -71,7 +71,17 @@ $expected = (Get-Content SHA256SUMS).Split(' ')[0]
 ```
 
 Continue only if the check prints `OK` or `True`. If it fails, download both files again; don't install a mismatched APK.
-If you have Android SDK build-tools, also check the [signing certificate](#the-signing-certificate).
+Also verify the [signing certificate](#the-signing-certificate) before installing, including the first installation.
+Install [Android SDK build-tools](https://developer.android.com/tools/releases/build-tools) if needed, and run
+`apksigner` from its installed folder (on Windows, use `apksigner.bat`):
+
+```sh
+apksigner verify --print-certs celastrina-<version>.apk
+```
+
+The command must succeed and its `certificate SHA-256 digest` must match the main release fingerprint
+[recorded below](#the-signing-certificate), without colons and ignoring letter case. Stop if it differs;
+a matching checksum alone is insufficient.
 
 ```sh
 adb -s <serial> install celastrina-<version>.apk

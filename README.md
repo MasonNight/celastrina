@@ -34,15 +34,15 @@ After [connecting your TV](INSTALL.md#connect-your-tv), install it using the ser
 adb -s <serial> install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Open **Celastrina Dev** from the TV's apps. It lives alongside the release app with separate data. A TMDB key isn't needed to build; to browse the Catalogue, set `TMDB_API_KEY` in your user-level Gradle properties before building, or set your own key in the app's Settings. Keep keys out of the checkout.
+Open **Celastrina Nightly** from the TV's apps. It lives alongside the release app with separate data. A TMDB key isn't needed to build; to browse the Catalogue, set `TMDB_API_KEY` in your user-level Gradle properties before building, or set your own key in the app's Settings. Keep keys out of the checkout.
 
 Run host checks before submitting changes:
 
 ```sh
-python3 -B scripts/host-check.py
+python3 -B scripts/verify.py
 ```
 
-On Windows, use `python -B scripts/host-check.py`. See [on-device checks](docs/agents/emulator.md) for emulator and TV testing. Finish host checks before running device checks in the same checkout.
+On Windows, use `python -B scripts/verify.py`. See [on-device checks](docs/agents/emulator.md) for emulator and TV testing. Finish host checks before running device checks in the same checkout.
 
 ## License
 
