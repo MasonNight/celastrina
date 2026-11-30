@@ -92,6 +92,26 @@ store. Keep the key out of the checkout. Debug builds and the host checks work w
 build needs the key and the [release signing inputs](../release-keystore.md).
 
 
+## Change verification
+
+Run `python3 -B scripts/verify.py` (`python` on Windows) for branch verification. See its `--help`
+for base selection and planning. The command runs script tests for changes under `scripts/` and the full
+host suite for app, Core, build, installation instructions, README, glossary, and unknown paths. Device and release
+scripts also select the full host suite. Documentation-only changes require manual review. Unknown paths
+select all host checks and report device checks conservatively. CI uses `--base HEAD --all-host` so a shallow
+checkout can run the same full host suite without a remote merge base.
+
+Test and Gradle output is forwarded live and retained in full. After 30 seconds without output, the
+outer runner reports the active check and elapsed time. Direct `host-check.py` calls provide the same
+feedback; nested runners leave quiet-period messages to the outer command. Python checks run unbuffered;
+other tools control when they flush their own output. Interrupts wait for the active child to exit before
+releasing ownership and recording the interrupted result.
+
+Results and per-step logs are retained under `build/verification/<run>/`. Exit 1 means a selected check
+failed; exit 2 means change discovery failed. Exit 0 covers only the selected host checks, and the result
+separately records device obligations or manual review. The command never connects to a TV. Use the
+[device procedure](emulator.md) when the result calls for isolated debug and minified release checks.
+
 ## Serialized host verification
 
 From the checkout root, run `python -B scripts/host-check.py` (or `python3` on Unix).
@@ -103,7 +123,7 @@ exits 2 immediately. Different checkouts have independent locks. Route host veri
 this entry point rather than launching concurrent Gradle commands directly. Device runners also
 invoke Gradle: finish host verification before starting them in the same checkout.
 
-Each acquired run retains a uniquely named log there, prints its path and output, and returns
+Each acquired run retains a uniquely named log there, prints its path, forwards output live, and returns
 Gradle's exit status. Failed runs retain logs and release the lock. Interrupts and ordinary termination requests wait for the child
 to exit before releasing the lock. Do not forcibly kill the runner while Gradle is still running.
 Link the relevant log or uploaded CI artifact with the source SHA when publishing evidence.

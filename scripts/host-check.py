@@ -5,9 +5,10 @@ from datetime import datetime, timezone
 import os
 from pathlib import Path
 import signal
-import subprocess
 import sys
 import uuid
+
+from check_output import run_logged
 
 
 def main():
@@ -40,18 +41,7 @@ def main():
         print(f'Verification log: {log_path}', flush=True)
         # Defer ordinary termination until the child exits, keeping checkout ownership.
         signal.signal(signal.SIGTERM, lambda signum, frame: None)
-        with log_path.open('w', encoding='utf-8') as log:
-            log.write(' '.join(command) + '\n')
-            log.flush()
-            child = subprocess.Popen(command, cwd=root, stdout=log, stderr=subprocess.STDOUT)
-            # Keep the lock until Gradle exits, including when the caller interrupts.
-            while True:
-                try:
-                    result = child.wait()
-                    break
-                except KeyboardInterrupt:
-                    continue
-        print(log_path.read_text(encoding='utf-8', errors='replace'), end='')
+        result = run_logged(command, log_path, cwd=root, label='host-check', wait_on_interrupt=True)
         return result
 
 
