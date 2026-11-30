@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+for interpreter in python3 python; do
+    if "$interpreter" -c 'import sys; sys.exit(sys.version_info.major != 3)' >/dev/null 2>&1; then
+        exec "$interpreter" -B scripts/verify-push.py --hook
+    fi
+done
+echo 'Pre-push verification requires Python 3 on PATH.' >&2
+exit 1

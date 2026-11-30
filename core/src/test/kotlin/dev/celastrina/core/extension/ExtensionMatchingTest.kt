@@ -118,6 +118,27 @@ class ExtensionMatchingTest {
     }
 
     @Test
+    fun `a completed lookup closes its provider HTTP responses`() = runTest {
+        val source = extensionSource()
+
+        assertIs<LookupOutcome.Streams>(source.lookUp(movie("Murder at Midnight", 1932, imdbId = null)))
+
+        assertEquals(1, searches.size)
+        assertEquals(0, sites.openProviderResponses, "The Extension retained a provider response after returning Streams")
+    }
+
+    @Test
+    fun `a failed lookup closes its provider HTTP response`() = runTest {
+        val source = extensionSource()
+        sites.providerDown = true
+
+        assertIs<LookupOutcome.Failure>(source.lookUp(movie("Murder at Midnight", 1932, imdbId = null)))
+
+        assertEquals(1, searches.size)
+        assertEquals(0, sites.openProviderResponses, "The Extension retained a provider response after returning a Failure")
+    }
+
+    @Test
     fun `repeated lookups consume each fixture HTTP response before reusing its connection`() = runTest {
         val source = extensionSource()
         repeat(100) { attempt ->

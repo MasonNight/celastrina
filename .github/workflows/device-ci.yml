@@ -1,0 +1,15 @@
+name: Device CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: device-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-gates:
+    uses: ./.github/workflows/release-gates.yml
