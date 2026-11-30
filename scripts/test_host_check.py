@@ -1,5 +1,7 @@
 """Public CLI lifecycle checks; fake Gradle records calls and holds the checkout."""
 import os
+import queue
+import threading
 from pathlib import Path
 import shutil
 import signal
@@ -20,12 +22,15 @@ class HostCheckTest(unittest.TestCase):
                 checkout = root / name
                 (checkout / 'scripts').mkdir(parents=True)
                 shutil.copyfile(SCRIPT, checkout / 'scripts/host-check.py')
+                helper = SCRIPT.with_name('check_output.py')
+                if helper.exists():
+                    shutil.copyfile(helper, checkout / 'scripts/check_output.py')
                 (checkout / 'gradlew').write_text(
-                    '#!/bin/sh\necho "$@"\necho started > started\n'
+                    '#!/bin/sh\necho "$@"\necho live-gradle\necho started > started\n'
                     'while [ -f hold ]; do sleep 0.1; done\nexit 7\n')
                 (checkout / 'gradlew').chmod(0o755)
                 (checkout / 'gradlew.bat').write_text(
-                    '@echo off\necho %*\necho started > started\n'
+                    '@echo off\necho %*\necho live-gradle\necho started > started\n'
                     ':wait\nif exist hold goto wait\nexit /b 7\n')
             one, two = root / 'one', root / 'two'
             def run(checkout, *args):
@@ -34,7 +39,13 @@ class HostCheckTest(unittest.TestCase):
             (one / 'hold').touch()
             first = subprocess.Popen([sys.executable, str(one / 'scripts/host-check.py')],
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            output = queue.Queue()
+            reader = threading.Thread(target=lambda: [output.put(line) for line in first.stdout], daemon=True)
+            reader.start()
             try:
+                while 'live-gradle' not in output.get(timeout=5):
+                    pass
+                self.assertIsNone(first.poll(), 'Output must arrive before Gradle exits')
                 deadline = time.monotonic() + 5
                 while not (one / 'started').exists() and time.monotonic() < deadline:
                     time.sleep(.05)
@@ -48,7 +59,10 @@ class HostCheckTest(unittest.TestCase):
                 self.assertEqual(run(two, '--build-logic').returncode, 7)
             finally:
                 (one / 'hold').unlink()
-                first.communicate(timeout=10)
+                first.wait(timeout=10)
+                reader.join(timeout=5)
+                first.stdout.close()
+                first.stderr.close()
             self.assertEqual(first.returncode, 7)
             self.assertEqual(run(one, '--build-logic').returncode, 7)
             logs = list((one / 'build/host-check').glob('*.log'))

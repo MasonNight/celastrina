@@ -17,11 +17,9 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Script tests
-        run: python -B -m unittest discover -s scripts -p 'test_*.py'
-      # Unit tests, Android lint, and the debug APK's platform rules (no native code, minSdk 25, TV manifest).
-      - name: Check
-        run: python -B scripts/host-check.py
+      # Use the same host-check selection as local verification. CI checks the full host suite.
+      - name: Verify host
+        run: python -B scripts/verify.py --base HEAD --all-host
       - name: Reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -30,6 +28,7 @@ jobs:
           path: |
             **/build/reports/
             build/host-check/*.log
+            build/verification/
 
   # The minified release APK's gates, including loading the test Extension on an emulator.
   release-gates:
