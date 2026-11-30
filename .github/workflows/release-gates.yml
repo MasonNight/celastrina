@@ -2,8 +2,8 @@ name: Release gates
 
 # The gates the minified release APK must pass, signed with a throwaway key so they need no secrets: it is built with R8,
 # keeps the platform rules (verifyReleaseApk: no lib/, minSdk 25), is signed with v2 and v3, and loads the test
-# Extension and verifies Address checks and Failover playback on an emulator. CI runs these gates on every push
-# and before publishing.
+# Extension and verifies Address checks and Failover playback on an emulator. Device CI runs these gates on
+# pull requests and main pushes; publication workflows also run them before publishing.
 on:
   workflow_call:
 

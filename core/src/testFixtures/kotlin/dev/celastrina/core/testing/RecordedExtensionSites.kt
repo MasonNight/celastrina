@@ -5,12 +5,17 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody
+import okio.ForwardingSource
+import okio.buffer
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -43,6 +48,10 @@ class RecordedExtensionSites : AutoCloseable {
 
     private val closing = CountDownLatch(1)
     private val requested = mutableListOf<String>()
+    private val openResponses = AtomicInteger()
+
+    /** Provider response bodies still owned by the Extension after an HTTP request returns. */
+    val openProviderResponses: Int get() = openResponses.get()
 
     /** The path and query of every request so far, oldest first. */
     val requests: List<String> get() = synchronized(requested) { requested.toList() }
@@ -65,7 +74,28 @@ class RecordedExtensionSites : AutoCloseable {
         val toHere = Interceptor { chain ->
             val url = chain.request().url
             val routed = if (url.host == "fixture.example") url.newBuilder().scheme("http").host("127.0.0.1").port(port).build() else url
-            chain.proceed(chain.request().newBuilder().url(routed).build())
+            val response = chain.proceed(chain.request().newBuilder().url(routed).build())
+            if (url.host != "fixture.example") response else {
+                val body = response.body
+                openResponses.incrementAndGet()
+                val closed = AtomicBoolean()
+                val tracked = object : ResponseBody() {
+                    private val trackedSource = object : ForwardingSource(body.source()) {
+                        override fun close() {
+                            try {
+                                super.close()
+                            } finally {
+                                if (closed.compareAndSet(false, true)) openResponses.decrementAndGet()
+                            }
+                        }
+                    }.buffer()
+
+                    override fun contentType() = body.contentType()
+                    override fun contentLength() = body.contentLength()
+                    override fun source() = trackedSource
+                }
+                response.newBuilder().body(tracked).build()
+            }
         }
         app.baseClient = OkHttpClient.Builder().addInterceptor(toHere).build()
     }

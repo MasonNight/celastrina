@@ -14,6 +14,10 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+## Before pushing
+
+For installing hooks, commit-bound verification receipts, or CI failures, see [Verification](docs/agents/verification.md).
+
 ## Verifying on a device
 
 For emulator checks or household TV access, see [On-device checks](docs/agents/emulator.md).
