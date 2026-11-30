@@ -68,7 +68,7 @@ class NextReleaseTest {
 
     @Test
     fun `releases tagged before this scheme are ignored`() {
-        assertEquals(ReleaseVersion(0, 1, 0), ReleaseVersion.nextRelease("v0.1.0", released = listOf("walking-skeleton", "v9.9.9-rc.1")))
+        assertEquals(ReleaseVersion(0, 1, 0), ReleaseVersion.nextRelease("v0.1.0", released = listOf("walking-skeleton", "v9.9.9-rc.1", "nightly-2026-11-29-90001-aaaaaaaaaaaa")))
     }
 
     @Test

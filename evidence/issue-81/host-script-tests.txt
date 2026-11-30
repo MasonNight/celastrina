@@ -1,0 +1,30 @@
+....Booting celastrina-run-cebc42283a8f on emulator-5560; logs: /tmp/tmpqod1rr9b/logs
+..Booting celastrina-run-2a1716faf4b8 on emulator-5560; logs: /tmp/tmphviq7c87/logs
+.Booting celastrina-run-5a503b192bf5 on emulator-5560; logs: /tmp/tmpuqdk7g3d/logs
+.sss.......E..
+======================================================================
+ERROR: test_successful_start_without_grid_times_out_without_capture (test_tv_apps.AppsCommandsTest.test_successful_start_without_grid_times_out_without_capture)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/mason/.t3/worktrees/celastrina/t3-d9903fca-70934fce18475cf0/scripts/test_tv_apps.py", line 119, in test_successful_start_without_grid_times_out_without_capture
+    result, log, data, locked = self.run_command('tile-shot', stuck=True)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mason/.t3/worktrees/celastrina/t3-d9903fca-70934fce18475cf0/scripts/test_tv_apps.py", line 60, in run_command
+    result = subprocess.run(args, env=env, capture_output=True, text=True, timeout=20)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/subprocess.py", line 1207, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/subprocess.py", line 2060, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/usr/lib/python3.11/subprocess.py", line 1251, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['bash', '/home/mason/.t3/worktrees/celastrina/t3-d9903fca-70934fce18475cf0/scripts/tv.sh', 'tile-shot', '/tmp/tmpbmqtdpr5/tile.png']' timed out after 20 seconds
+
+----------------------------------------------------------------------
+Ran 21 tests in 88.952s
+
+FAILED (errors=1, skipped=3)

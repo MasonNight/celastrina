@@ -1,0 +1,12 @@
+Unresolved cross-APK method candidates: 11
+Landroid/app/AppComponentFactory;->instantiateActivity(Ljava/lang/ClassLoader;Ljava/lang/String;Landroid/content/Intent;)Landroid/app/Activity;
+Landroid/app/AppComponentFactory;->instantiateApplication(Ljava/lang/ClassLoader;Ljava/lang/String;)Landroid/app/Application;
+Landroidx/compose/runtime/internal/ComposableLambdaKt;->c(IZLjava/lang/Object;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/internal/ComposableLambda;
+Landroidx/tracing/Trace;->forceEnableAppTracing()V
+Lf6/g2;->b(Ljava/lang/String;Ls0/o;JJLf2/i;Lf2/k;Landroidx/compose/ui/text/font/FontFamily;JLl2/h;Ll2/g;JIZIILkotlin/jvm/functions/Function1;La2/k0;Landroidx/compose/runtime/Composer;III)V
+Lj6/a;->imageLoader(Landroid/content/Context;)Lj6/f;
+Lj6/f;->getDiskCache()Lm6/a;
+Lj6/f;->getMemoryCache()Lcoil/memory/MemoryCache;
+Lm6/a;->openEditor(Ljava/lang/String;)Lcoil/disk/DiskCache$Editor;
+Lm6/a;->remove(Ljava/lang/String;)Z
+Lx0/p;->requestFocus()V

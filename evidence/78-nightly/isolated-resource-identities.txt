@@ -1,0 +1,2 @@
+debug PASS dev.celastrina.debug.devicecheck Celastrina Debug Test application: label='Celastrina Debug Test' icon='res/drawable/nightly_icon.xml' banner='res/drawable/nightly_banner.xml'
+release PASS dev.celastrina.devicecheck Celastrina Release Test application: label='Celastrina Release Test' icon='res/mipmap-mdpi-v4/ic_launcher.png' banner='res/drawable-mdpi-v4/banner.png'

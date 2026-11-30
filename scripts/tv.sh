@@ -2,10 +2,13 @@
 # Verify Celastrina on an Android TV device over ADB.
 #
 #   scripts/tv.sh connect               connect and print the ADB serial
-#   scripts/tv.sh install [apk]         install (default: the debug APK), keeping app data
-#   scripts/tv.sh launch                wake the display and start Celastrina Dev
-#   scripts/tv.sh open-movie <tmdb-id>  start Celastrina Dev on that Movie's detail screen
-#   scripts/tv.sh open-series <tmdb-id> start Celastrina Dev on that Series' detail screen
+#   scripts/tv.sh install [--apk path --tag tag] install selected published release, keeping app data
+#   scripts/tv.sh update                explicitly update selected channel
+#   scripts/tv.sh remove --confirm-data-loss  remove selected app after Household consent
+#   Add --channel main|nightly|both (default main); both supports install/update/remove.
+#   scripts/tv.sh launch                wake the display and start selected Celastrina app
+#   scripts/tv.sh open-movie <tmdb-id>  start selected Celastrina app on that Movie's detail screen
+#   scripts/tv.sh open-series <tmdb-id> start selected Celastrina app on that Series' detail screen
 #   scripts/tv.sh apps                 open Fire OS Your Apps & Channels without remote keys
 #   scripts/tv.sh tile-shot <out.png>   capture Your Apps & Channels, then return Home
 #   scripts/tv.sh press <key>...        press remote keys, e.g. press DPAD_CENTER BACK
@@ -30,7 +33,8 @@ set -euo pipefail
 
 MODEL="${CELASTRINA_TV_MODEL:-AFTTI43}"
 ADDRESS_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/celastrina/tv"
-PACKAGE=dev.celastrina.debug
+CHANNEL=main
+PACKAGE=dev.celastrina
 ACTIVITY=dev.celastrina.app.MainActivity
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -78,9 +82,20 @@ wake() { adb -s "$1" shell input keyevent KEYCODE_WAKEUP || return; sleep 2; }
 
 FORCE=false
 args=()
-for arg in "$@"; do
-  if [ "$arg" = --force ]; then FORCE=true; else args+=("$arg"); fi
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --force) FORCE=true ;;
+    --channel) shift; CHANNEL="${1:-}" ;;
+    *) args+=("$1") ;;
+  esac
+  shift
 done
+case "$CHANNEL" in
+  main) PACKAGE=dev.celastrina ;;
+  nightly) PACKAGE=dev.celastrina.debug ;;
+  both) ;;
+  *) echo 'Channel must be main, nightly or both.' >&2; exit 2 ;;
+esac
 set -- "${args[@]+"${args[@]}"}"
 
 # Says why someone seems to be using the TV, or nothing when it looks free.
@@ -146,7 +161,7 @@ require_idle() {
   fi
 }
 
-# Starts Celastrina Dev with a fresh log buffer, so `log` shows only this run.
+# Starts selected Celastrina app with a fresh log buffer, so `log` shows only this run.
 start_app() {
   local serial="$1"; shift
   wake "$serial" || return 1
@@ -176,8 +191,11 @@ sys.stdout.buffer.write(data[start:])
 
 require_awake() {
   if ! adb -s "$1" shell dumpsys power | tr -d '\r' | grep -Eq 'Display Power: state=ON'; then
-    echo "TV display is asleep or unknown; leave it unchanged and ask the maintainer." >&2
-    return 1
+    wake "$1" || return 1
+    if ! adb -s "$1" shell dumpsys power | tr -d '\r' | grep -Eq 'Display Power: state=ON'; then
+      echo "TV display is still asleep or unknown after waking." >&2
+      return 1
+    fi
   fi
 }
 
@@ -229,6 +247,13 @@ tile_shot() (
   echo "$out"
 )
 
+if [ "$CHANNEL" = both ]; then
+  case "${1:-}" in
+    install|update|remove) ;;
+    *) echo 'Choose one channel for launch, configuration or diagnostics.' >&2; exit 2 ;;
+  esac
+fi
+
 case "${1:-}" in
   connect) connect ;;
   apps|tile-shot)
@@ -242,10 +267,26 @@ case "${1:-}" in
     require_idle "$serial"
     if [ "$command" = apps ]; then open_apps "$serial"; else tile_shot "$serial" "$2"; fi
     ;;
-  install)
+  install|update)
+    require_python
     serial="$(connect)"
     lock_device "$serial"
-    adb -s "$serial" install -r "${2:-$REPO/app/build/outputs/apk/debug/app-debug.apk}"
+    channels=("$CHANNEL")
+    [ "$CHANNEL" != both ] || channels=(main nightly)
+    shift
+    for channel in "${channels[@]}"; do
+      python3 "$REPO/scripts/tv_release.py" "$serial" "$channel" "$@"
+    done
+    ;;
+  remove)
+    [ "${2:-}" = --confirm-data-loss ] && [ "$#" -eq 2 ] || {
+      echo 'Removal erases app data. Obtain explicit Household consent, then pass --confirm-data-loss.' >&2; exit 2;
+    }
+    serial="$(connect)"
+    lock_device "$serial"
+    packages=("$PACKAGE")
+    [ "$CHANNEL" != both ] || packages=(dev.celastrina dev.celastrina.debug)
+    for package in "${packages[@]}"; do adb -s "$serial" uninstall "$package"; done
     ;;
   launch)
     serial="$(connect)"

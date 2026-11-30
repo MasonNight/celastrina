@@ -164,6 +164,10 @@ _Avoid_: Abort, crash, error screen
 
 ### Getting it onto a TV
 
+**Nightly**:
+The automatically published development version of Celastrina, installed separately from the main app and identified by starry night artwork.
+_Avoid_: Dev app, debug app (when naming the installed app)
+
 **TMDB key**:
 The credential the Catalogue is read from TMDB with: the project's, built into Celastrina, unless the Household has set
 its own, which overrides it.

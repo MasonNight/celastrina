@@ -118,6 +118,17 @@ class ExtensionMatchingTest {
     }
 
     @Test
+    fun `repeated lookups consume each fixture HTTP response before reusing its connection`() = runTest {
+        val source = extensionSource()
+        repeat(100) { attempt ->
+            assertIs<LookupOutcome.Streams>(
+                source.lookUp(movie("Murder at Midnight", 1932, imdbId = null)),
+                "Lookup $attempt failed on a reused fixture connection",
+            )
+        }
+    }
+
+    @Test
     fun `a search hit of another kind doesn't match`() = runTest {
         val series = movie("Murder at Midnight", 1931, imdbId = null).copy(kind = Title.Kind.Series, episode = episode(1, 1, 1))
 

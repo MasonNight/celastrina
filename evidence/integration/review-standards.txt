@@ -1,0 +1,11 @@
+Standards review — f8b828905a6ff634232b2fc213b9138f5d86e815...ee45996c6e9e554a09ed5a2ce18c13f56263941a
+
+Documented standards: no definite violations found. The changed production code stays in the app/build/tooling layer; it introduces no Core adapter leakage or untyped failure crossing the Core API. Catalogue errors are caught as CatalogueUnreadable and translated at the screen boundary. New tests exercise remote focus and playback behavior. Reviewed CODING_STANDARDS.md, AGENTS.md/CLAUDE.md, GLOSSARY.md, ADRs 0001–0004, the named agent docs, and glossary enforcement/exceptions. Tool-enforced items are excluded. No checks were executed.
+
+Baseline findings (judgment, not repository-standard breaches):
+
+• Primitive Obsession / Repeated Switches — app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:50,84–100: `mutableStateOf<String?>(null)`, `when (page)`, `listOf("Audio", "Speed", "Quality")`, and another `when (page)` make navigation identity depend on display labels. Adding/renaming a page requires synchronizing several independent strings. Introduce a small private page enum with a label; keep presentation text out of navigation state.
+
+• Primitive Obsession — PlaybackMenus.kt:86–88 and app/src/main/java/dev/celastrina/app/PlaybackPreferences.kt:27–28: `subtitleLanguage = "off"` mixes a control state with language tags, requiring every consumer to recognize a magic sentinel. Represent subtitle preference as Default/Off/Language and encode the legacy persisted string only in PlaybackPreferences.
+
+• Duplicated Code — app/src/main/java/dev/celastrina/app/PlayerEpisodeMenu.kt:53,55,119,128–129 repeats `season == …season && …episode == …episode` and constructs `"S${selected!!.season} E${selected.episode} · ${episode.name}"`. SeriesDetailScreen.kt already has private `TitleReference.Episode.isSameAs` and `Episode.label()` helpers, including its Season 0 “Special” presentation. Extract shared app helpers so both Episode surfaces use the same identity and label policy. Also compute the initially focused Episode once before the LazyColumn instead of searching the full Episode list inside every row.

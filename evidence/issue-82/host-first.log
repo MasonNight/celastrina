@@ -1,0 +1,92 @@
+/home/mason/.t3/worktrees/celastrina/t3-9bfd92d7-b8f97a35a185f9f0/gradlew check --console=plain
+Picked up JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1 -Dkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs=-XX:TieredStopAtLevel=1
+Starting a Gradle Daemon, 2 busy Daemons could not be reused, use --status for details
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:processResources NO-SOURCE
+> Task :build-logic:compileKotlin
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar
+> Task :build-logic:processTestResources NO-SOURCE
+> Task :checkCloudStreamImports
+> Task :build-logic:compileTestKotlin
+> Task :build-logic:compileTestJava NO-SOURCE
+> Task :build-logic:testClasses UP-TO-DATE
+
+> Task :build-logic:test
+Picked up JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1 -Dkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs=-XX:TieredStopAtLevel=1
+
+> Task :checkGlossaryNames
+> Task :checkGlossaryNames FAILED
+> Task :build-logic:check
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':checkGlossaryNames'.
+> Use domain names from GLOSSARY.md:
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:46: media3 uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:65: type uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:66: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:67: format uses the glossary's Avoid entry 'format'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:67: getTrackFormat uses the glossary's Avoid entry 'format'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:67: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:68: format uses the glossary's Avoid entry 'format'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:69: format uses the glossary's Avoid entry 'format'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:69: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:70: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:70: type uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:70: TRACK_TYPE_VIDEO uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:70: format uses the glossary's Avoid entry 'format'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:71: type uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:71: TRACK_TYPE_AUDIO uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:72: type uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:72: TRACK_TYPE_TEXT uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:75: setTrackTypeDisabled uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:75: type uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:76: clearOverridesOfType uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:76: type uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:77: mediaTrackGroup uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:77: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:84: TRACK_TYPE_AUDIO uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:86: clearOverridesOfType uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:86: TRACK_TYPE_TEXT uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:88: TRACK_TYPE_TEXT uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:92: clearOverridesOfType uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:92: TRACK_TYPE_VIDEO uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:93: TRACK_TYPE_VIDEO uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:104: item uses the glossary's Avoid entry 'item'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:105: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:105: option uses the glossary's Avoid entry 'option'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:106: option uses the glossary's Avoid entry 'option'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:106: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:108: item uses the glossary's Avoid entry 'item'
+  app/src/main/java/dev/celastrina/app/PlaybackMenus.kt:111: requestFocus uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlaybackPreferences.kt:28: setTrackTypeDisabled uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlaybackPreferences.kt:28: TRACK_TYPE_TEXT uses the glossary's Avoid entry 'type'
+  app/src/main/java/dev/celastrina/app/PlayerScreen.kt:82: media3 uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerScreen.kt:160: media3 uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerStreamMenu.kt:8: request uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerStreamMenu.kt:8: PlayRequest uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerStreamMenu.kt:10: request uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerStreamMenu.kt:11: request uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:107: requestFocus uses the glossary's Avoid entry 'request'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:121: KEYCODE_MEDIA_PLAY_PAUSE uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:122: KEYCODE_MEDIA_PLAY uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:123: KEYCODE_MEDIA_PAUSE uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:124: KEYCODE_MEDIA_REWIND uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:125: KEYCODE_MEDIA_FAST_FORWARD uses the glossary's Avoid entry 'media'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:155: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:158: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:159: index uses the glossary's Avoid entry 'index'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:181: format uses the glossary's Avoid entry 'format'
+  app/src/main/java/dev/celastrina/app/PlayerTransport.kt:182: format uses the glossary's Avoid entry 'format'
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 10m 17s
+6 actionable tasks: 6 executed

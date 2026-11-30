@@ -1,0 +1,1 @@
+Focused cached Android compilation stopped after ~7 minutes without diagnostics; exit 143. Not a pass.

@@ -68,7 +68,11 @@ class FixtureProvider : MainAPI() {
     }
 
     private suspend fun checkSite(url: String) {
-        if (app.get(url).code != 200) throw IOException("Fixture site failed")
+        app.get(url).okhttpResponse.use { response ->
+            // Consume and close the response before the next lookup reuses its connection.
+            response.body.bytes()
+            if (response.code != 200) throw IOException("Fixture site failed")
+        }
     }
 
     private data class FixtureTitle(val id: String, val name: String, val year: Int, val file: String? = null, val imdb: String? = null, val episodes: Int = 0)

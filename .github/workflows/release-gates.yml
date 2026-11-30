@@ -53,7 +53,7 @@ jobs:
           script: |
             adb shell wm size 1280x720
             adb shell wm density 160
-            ./gradlew -PtestBuildType=release :app:connectedReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.celastrina.app.ExtensionLoadingTest,dev.celastrina.app.FailoverPlaybackTest,dev.celastrina.app.ScreenSmokeTest --console=plain
+            ./gradlew -PtestBuildType=release :app:connectedReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.celastrina.app.ExtensionLoadingTest,dev.celastrina.app.FailoverPlaybackTest,dev.celastrina.app.ScreenSmokeTest,dev.celastrina.app.PlayerTransportTest,dev.celastrina.app.PlaybackPreferencesTest --console=plain
       - name: Reports
         if: failure()
         uses: actions/upload-artifact@v4

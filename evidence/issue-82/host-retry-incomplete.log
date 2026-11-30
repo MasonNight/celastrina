@@ -1,0 +1,8 @@
+/home/mason/.t3/worktrees/celastrina/t3-9bfd92d7-b8f97a35a185f9f0/gradlew check --console=plain
+Picked up JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1 -Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs=-XX:TieredStopAtLevel=1
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:processResources NO-SOURCE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
