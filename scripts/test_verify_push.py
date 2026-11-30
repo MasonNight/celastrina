@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -115,7 +116,23 @@ class VerifyPushTest(unittest.TestCase):
         self.assertNotEqual(0, push.returncode, push.stderr)
         self.assertIn('Verification failed', push.stderr)
         self.assertEqual(0, self.gate().returncode)
-        self.git('push', 'test', 'HEAD:refs/heads/main')
+        # Exercise the Windows-style installation where only `python` launches Python 3.
+        tools = Path(self.temp.name) / 'tools'
+        tools.mkdir()
+        fallback_marker = Path(self.temp.name) / 'fallback-used'
+        for name, body in {
+            'python3': 'exit 127',
+            'python': f'echo fallback >> {shlex.quote(fallback_marker.as_posix())}\n'
+                      f'exec {shlex.quote(Path(sys.executable).as_posix())} "$@"',
+        }.items():
+            launcher = tools / name
+            launcher.write_text('#!/bin/sh\n' + body + '\n')
+            launcher.chmod(0o755)
+        push = subprocess.run(['git', 'push', 'test', 'HEAD:refs/heads/main'], cwd=self.root,
+                              env={**os.environ, 'PATH': str(tools) + os.pathsep + os.environ['PATH']},
+                              capture_output=True, text=True)
+        self.assertEqual(0, push.returncode, push.stderr)
+        self.assertTrue(fallback_marker.exists(), 'hook should find Python 3 via python')
         self.assertEqual(self.git('rev-parse', 'HEAD'), self.git('--git-dir', str(remote), 'rev-parse', 'main'))
 
     def test_install_preserves_existing_custom_hook(self):
