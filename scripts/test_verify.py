@@ -33,6 +33,10 @@ class VerifyTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'scripts').mkdir()
+            # The CLI must exercise a real suite: newer Python fails empty discovery.
+            (root / 'scripts/test_fixture.py').write_text(
+                'import unittest\nclass FixtureTest(unittest.TestCase):\n'
+                '    def test_ready(self): self.assertTrue(True)\n', encoding='utf-8')
             for name in ('verify.py', 'host-check.py', 'check_output.py'):
                 shutil.copyfile(SCRIPT.with_name(name), root / 'scripts' / name)
             (root / 'gradlew').write_text(
@@ -80,6 +84,10 @@ class VerifyTest(unittest.TestCase):
             git('config', 'user.email', 'test@example.invalid')
             git('config', 'user.name', 'Test')
             (root / 'scripts').mkdir()
+            # The CLI must exercise a real suite: newer Python fails empty discovery.
+            (root / 'scripts/test_fixture.py').write_text(
+                'import unittest\nclass FixtureTest(unittest.TestCase):\n'
+                '    def test_ready(self): self.assertTrue(True)\n', encoding='utf-8')
             shutil.copyfile(SCRIPT, root / 'scripts/verify.py')
             helper = SCRIPT.with_name('check_output.py')
             if helper.exists():

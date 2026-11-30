@@ -22,7 +22,7 @@ class CheckOutputTest(unittest.TestCase):
                     'print("started", flush=True)\n'
                     'while Path("hold").exists(): time.sleep(.02)\n'
                     'print("diagnostic", file=sys.stderr, flush=True)\n'
-                    'sys.stdout.buffer.write("final café".encode("utf-8"))\n')
+                    'sys.stdout.buffer.write("final café".encode("utf-8"))\n', encoding='utf-8')
                 code = (
                     'from pathlib import Path; from check_output import run_logged; '
                     'raise SystemExit(run_logged([' + repr(sys.executable) + ', "child.py"], '
