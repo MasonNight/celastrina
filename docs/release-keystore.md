@@ -33,15 +33,14 @@ the drives. Check once that each copy opens:
 keytool -list -keystore /path/to/backup/celastrina-release.jks
 ```
 
-## 3. Record the certificate's fingerprint in the README
+## 3. Record the certificate's fingerprint in INSTALL.md
 
 ```sh
 keytool -list -v -keystore celastrina-release.jks -alias celastrina | grep 'SHA256:'
 ```
 
-Put the fingerprint (the `AB:CD:…` part) in `README.md` and `INSTALL.md`, on the line after
-`<!-- release-certificate-sha256 -->` in each, replacing the placeholder, and merge that to `main`. The unit tests fail
-while the two differ. The release workflow refuses to publish an APK whose certificate
+Put the fingerprint (the `AB:CD:…` part) in `INSTALL.md`, on the line after
+`<!-- release-certificate-sha256 -->`, replacing the placeholder, and merge that to `main`. The release workflow refuses to publish an APK whose certificate
 isn't the one recorded there (`scripts/verify-apk-signature.sh --release`), so this has to land before the first
 release.
 
@@ -87,7 +86,7 @@ git push origin v0.1.0
 The [release workflow](../.github/workflows/release.yml) checks the tag (`vMAJOR.MINOR.PATCH`, on `main`, higher than
 every earlier release; no prerelease tags), runs the unit tests, lint and the release gates (the minified APK loads the
 test Extension on emulators at API 25 and 34, has no `lib/`, has minSdk 25), builds and signs the APK with v2 and v3,
-checks the certificate against the README, and publishes `celastrina-<version>.apk` and `SHA256SUMS` with generated
+checks the certificate against INSTALL.md, and publishes `celastrina-<version>.apk` and `SHA256SUMS` with generated
 release notes. `versionCode` is `MAJOR*1_000_000 + MINOR*1_000 + PATCH`.
 
 A failed release leaves no GitHub Release behind. Fix the cause on `main` and tag the next patch version; don't reuse a

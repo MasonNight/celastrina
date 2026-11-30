@@ -1,6 +1,6 @@
 # Celastrina
 
-An open-source streaming app for Fire TV that lets a household browse movies and series with rich artwork and play them from whichever Source can currently serve them.
+An open-source streaming app for Android TV, Google TV and Android-based Fire TV that lets a household browse movies and series with rich artwork and play them from whichever Source can currently serve them.
 
 ## Language
 

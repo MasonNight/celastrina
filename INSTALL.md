@@ -1,8 +1,130 @@
-# Install Runbook
+# Installing Celastrina
 
-This file is for an AI agent that installs, updates, configures or removes Celastrina on a Household's Fire TV over ADB,
-from macOS, Linux or Windows. If you're a person, point your agent at this file ("install Celastrina on my TV using
-INSTALL.md").
+Install Celastrina from a macOS, Linux or Windows computer using Android Debug Bridge (ADB).
+Android TV, Google TV and Android-based Fire TV devices need Android 7.1 (API 25) or newer
+(Fire OS 6 or newer on Amazon devices). Vega OS Fire TVs cannot run Android apps.
+Fire OS 7 and Android TV emulator checks are part of existing coverage; compatibility with every TV model is not verified.
+
+## Install it yourself
+
+### Download the app and ADB
+
+Download `celastrina-<version>.apk` and `SHA256SUMS` from the
+[latest release](https://github.com/MasonNight/celastrina/releases/latest) into the same folder.
+Replace `<version>` in the commands below with the downloaded version number.
+If no release is available, see [Build from source](#build-from-source) or the README's
+[Development section](README.md#development) for a separate development build.
+
+Download and unzip Google's [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)
+for your computer. Open Terminal (macOS/Linux) or PowerShell (Windows) in the extracted `platform-tools` folder.
+The commands below use `adb`; if it isn't on PATH, use `./adb` on macOS/Linux or `./adb.exe` on Windows.
+Use the full path to the APK if it is in a different folder.
+
+### Connect your TV
+
+Keep the TV awake. For a network connection, put it and your computer on the same home network.
+Menu names vary by device:
+
+- **Fire TV:** open **Settings → My Fire TV → About**, or **Device & Software → About**.
+  Select the device name seven times to reveal **Developer Options**. Go back and enable **ADB Debugging**.
+  Find the IP address under **About → Network**, then run `adb connect <ip>:5555`.
+- **Android TV / Google TV:** open **Settings → System → About** (sometimes **Device Preferences → About**).
+  Select **Android TV OS build** or **Build** seven times. Go back to **Developer options**.
+  If it offers **Network debugging** with an address and port, enable it and run `adb connect <ip>:<port>`.
+  Use the displayed port; use 5555 only if the device's network-debugging instructions specify it.
+- **Wireless debugging with pairing:** if your TV offers this option, enable it and choose
+  **Pair device with pairing code**. Run `adb pair <ip>:<pairing-port>` and enter the code at its prompt.
+  Return to the main **Wireless debugging** screen and run `adb connect <ip>:<connection-port>` if it
+  hasn't connected automatically. The pairing and connection ports differ; neither is necessarily 5555.
+- **USB:** if your TV supports a USB debugging connection, enable **USB debugging** and connect a data
+  cable to its supported port. Some TV USB ports only accept accessories; consult the device's instructions.
+  Run `adb devices` rather than `adb connect` for USB.
+
+Accept **Allow USB debugging?** on the TV if it appears. Run `adb devices`: your TV should be listed as `device`.
+Use that exact serial in place of `<serial>` below, including the port for network connections.
+If it says `unauthorized`, accept the TV's prompt; if it is missing, check the cable or current network address.
+See Google's [ADB connection documentation](https://developer.android.com/tools/adb) for connection details.
+
+Check the Android version before installing:
+
+```sh
+adb -s <serial> shell getprop ro.build.version.sdk
+```
+
+It must report **25 or higher**. If your TV offers no supported debugging connection, follow the manufacturer's
+ADB setup instructions rather than assuming port 5555 is available.
+
+### Verify and install
+
+In the folder containing the APK and `SHA256SUMS`, verify the download:
+
+```sh
+sha256sum -c SHA256SUMS       # Linux
+shasum -a 256 -c SHA256SUMS   # macOS
+```
+
+On Windows, use PowerShell:
+
+```powershell
+$expected = (Get-Content SHA256SUMS).Split(' ')[0]
+(Get-FileHash -Algorithm SHA256 celastrina-<version>.apk).Hash.ToLower() -eq $expected
+```
+
+Continue only if the check prints `OK` or `True`. If it fails, download both files again; don't install a mismatched APK.
+Also verify the [signing certificate](#the-signing-certificate) before installing, including the first installation.
+Install [Android SDK build-tools](https://developer.android.com/tools/releases/build-tools) if needed, and run
+`apksigner` from its installed folder (on Windows, use `apksigner.bat`):
+
+```sh
+apksigner verify --print-certs celastrina-<version>.apk
+```
+
+The command must succeed and its `certificate SHA-256 digest` must match the main release fingerprint
+[recorded below](#the-signing-certificate), without colons and ignoring letter case. Stop if it differs;
+a matching checksum alone is insufficient.
+
+```sh
+adb -s <serial> install celastrina-<version>.apk
+```
+
+Wait for `Success`, then open **Celastrina** from your TV's apps. ADB installation does not need the
+**Apps from Unknown Sources** setting.
+
+### Add your Sources
+
+A new installation has no Sources. In Celastrina, open **Settings → Sources → Add Source**
+(use the remote's Menu button to reach Settings). Add your Jellyfin or Emby server address and login,
+or your Stremio-compatible add-on's manifest URL. Use an address reachable from the TV, not `localhost`.
+For Jellyfin, you can also use Quick Connect and approve the TV's code from another signed-in device.
+The Catalogue is independent of your Sources: seeing a title does not mean a Source can play it.
+
+When finished, you can turn off the debugging option you enabled on the TV.
+
+### Updating or removing the app
+
+To update, reconnect the TV, download and verify the latest APK as above, then run:
+
+```sh
+adb -s <serial> install -r celastrina-<version>.apk
+```
+
+This keeps your Sources, Watchlist and other app data. If Android reports a signature mismatch or version downgrade,
+see [Troubleshooting](#troubleshooting) rather than uninstalling to work around it.
+
+To remove Celastrina, uninstall it from the TV's app settings. **Uninstalling deletes its Sources and logins,
+Extensions, Watchlist, Continue watching and other saved app data.**
+
+## Let an AI agent help
+
+Copy this prompt into your agent:
+
+> Install Celastrina on my TV using https://github.com/MasonNight/celastrina/blob/main/INSTALL.md.
+> Follow its agent runbook, help me enable debugging and connect my TV, and ask me for anything you cannot do yourself.
+
+## Agent runbook
+
+The remaining sections are the Install Runbook for an agent installing, updating, configuring or removing
+Celastrina over ADB from macOS, Linux or Windows. Use the connection method appropriate to the TV.
 
 ## Before any job
 
@@ -25,7 +147,7 @@ INSTALL.md").
 
 Commands below are written for a POSIX shell (macOS, Linux). On Windows use PowerShell; where a command differs, the
 PowerShell form follows it. `$ADB` is the `adb` you settle on in Connect, and `$TV` is the TV's serial
-(`<ip>:5555`).
+(a USB serial or `<ip>:<connection-port>`). In PowerShell, invoke a path stored in `$ADB` with `& $ADB`.
 
 ### What this runbook supports
 
@@ -112,7 +234,9 @@ Then start the server once: `$ADB start-server`.
 
 ### 2. ADB Debugging (Ask)
 
-Ask the person to turn on ADB Debugging, naming their TV if you know it:
+Use [Connect your TV](#connect-your-tv) for the device-specific menu and transport. Ask the person to enable the
+appropriate debugging option. For Android/Google TV, use pairing, network or USB debugging as offered, then
+run `devices` and continue to Authorize. The Fire TV prompt is:
 
 > On the TV, open **Settings → My Fire TV → About** (on a Fire TV smart TV it's **Settings → Device & Software →
 > About**). Select the first item, the TV's name, 7 times, until it says you're a developer. Press Back, open
@@ -125,7 +249,10 @@ If they already did this for an earlier job, skip it. Don't mention Apps from Un
 1. **Already connected.** `$ADB devices`. If exactly one line ends in `device` and its model
    (`$ADB -s <serial> shell getprop ro.product.model`) is a TV, use it. If there are several, list them by model and
    let the person pick.
-2. **Probe the network.** Tell the person you're looking for the TV on their network (don't ask permission). Find
+2. **Choose the transport.** For Android/Google TV, use the address and port shown in its debugging settings,
+   complete wireless pairing if offered, or use its USB serial. Follow [Connect your TV](#connect-your-tv);
+   do not probe port 5555 for a paired or USB device. Once connected, continue to Authorize.
+   **Fire TV network discovery:** Tell the person you're looking for the TV on their network (don't ask permission). Find
    this computer's IPv4 address on the home network and probe TCP port 5555 on every address of its /24, with about a
    1 s timeout each, in parallel:
 
@@ -148,7 +275,7 @@ If they already did this for an earlier job, skip it. Don't mention Apps from Un
    For each address that answers, `$ADB connect <ip>:5555` and read `ro.product.model` (after
    [authorizing](#4-authorize-do-then-ask), if it asks). **One TV:** confirm it with the person ("I found an AFTTI43
    at 192.168.1.29. Is that your TV?"). **Several:** list each address with its model and let them pick.
-3. **Nothing found.** Ask for the address:
+3. **No Fire TV found.** Ask for the address:
 
    > On the TV, open **Settings → My Fire TV → About → Network** (or **Device & Software → About → Network**) and tell
    > me the IP address shown.
@@ -172,10 +299,11 @@ after connecting. So:
    > Your TV is showing "Allow USB debugging?". Tick **Always allow from this computer**, then choose **OK**.
 
    Keep checking `get-state` for up to 2 minutes.
-3. If it's still not `device`: `$ADB disconnect $TV`, `$ADB connect $TV`, ask once more, and wait up to 2 minutes
+3. If it's still not `device`: reconnect using its transport (disconnect/connect for network, reconnect the cable
+   for USB, or refresh wireless pairing/address if needed), ask once more, and wait up to 2 minutes
    again. After that second failure, go to Troubleshooting ("Stays `unauthorized`").
 
-### 5. Check the TV is supported (Do, Ask if needed)
+### 5. Check the TV is supported (Do)
 
 ```sh
 $ADB -s $TV shell getprop ro.build.version.sdk       # Android SDK level
@@ -183,14 +311,13 @@ $ADB -s $TV shell getprop ro.product.manufacturer    # Amazon on a Fire TV
 $ADB -s $TV shell getprop ro.product.model
 ```
 
-| SDK level | Manufacturer | What to do |
-|---|---|---|
-| Below 25 (Fire OS 5 or older) | any | **Stop.** Tell the person Celastrina needs Fire OS 6 or later, and this TV can't run it. |
-| 25–27 (Fire OS 6) | any | **Ask:** "Your TV runs Fire OS 6. Celastrina works on it as best it can, but it's tested on Fire OS 7. Go ahead?" Continue only on a yes. |
-| 28 or higher | not `Amazon` | **Ask:** "This looks like an Android or Google TV, not a Fire TV. Celastrina should run but hasn't been tested on one. Go ahead?" Continue only on a yes. |
-| 28 or higher | `Amazon` | Continue. |
+| SDK level | What to do |
+|---|---|
+| Below 25 | **Stop.** Celastrina needs Android 7.1/API 25 or newer (Fire OS 6 or newer on Fire TV). |
+| 25 or higher | Continue on Android TV, Google TV or Android-based Fire TV. |
 
-On Fire OS 6 and a non-Amazon TV, ask both questions in one message.
+Do not infer a Fire OS version from the SDK level on a non-Amazon device. Existing checks cover Fire OS 7
+and Android TV emulators; do not claim every physical model is verified.
 
 ### 6. Read Celastrina's state (Do)
 
@@ -802,7 +929,8 @@ If `status` still fails, go to [Troubleshooting](#troubleshooting).
 
 End every job, whether it finished or stopped, with one line:
 
-> You can turn ADB Debugging off now (Settings → My Fire TV → Developer Options). Turn it back on before you next ask me
+> You can turn debugging off now in your TV's Developer options (ADB Debugging on Fire TV, or the
+> USB/network/wireless debugging option you enabled on Android/Google TV). Turn it back on before you next ask me
 > to install, update or change Celastrina.
 
 ## Troubleshooting
@@ -810,11 +938,11 @@ End every job, whether it finished or stopped, with one line:
 | Symptom | Fix |
 |---|---|
 | `curl`/`unzip`/`Expand-Archive` fails downloading platform-tools | Retry once. If `dl.google.com` can't be reached, ask the person to install Android platform-tools themselves and tell you where `adb` is. |
-| Nothing answers on port 5555, and the person's address doesn't connect | ADB Debugging is off, the TV is asleep or on another network, or it's a Vega OS stick. Ask the person to check Developer Options → ADB Debugging is on, wake the TV, and confirm the address in About → Network. If there's no ADB Debugging option at all, check the About screen for "Vega OS": that TV can't run Celastrina. |
+| Fire TV: nothing answers on port 5555, and the person's address doesn't connect | ADB Debugging is off, the TV is asleep or on another network, or it's a Vega OS stick. Ask the person to check Developer Options → ADB Debugging is on, wake the TV, and confirm the address in About → Network. If there's no ADB Debugging option at all, check the About screen for "Vega OS": that TV can't run Celastrina. |
 | Several TVs answer | List each address with `ro.product.model` and let the person pick. |
 | Stays `unauthorized` after two prompts | The prompt was dismissed or missed, or the TV forgot this computer. Ask the person to open Developer Options, choose **Revoke USB debugging authorizations** if it's there (or turn ADB Debugging off and on), then do Authorize again. |
-| `offline` in `adb devices` | `$ADB disconnect $TV`, then `$ADB connect $TV`. If it persists, `$ADB kill-server` and connect again. |
-| `failed to connect … Connection refused` after it worked | The TV's address changed or ADB Debugging was turned off. Do Find the TV again. |
+| `offline` in `adb devices` | Reconnect using the selected transport: disconnect/connect for network, replug a USB cable, or check the current wireless debugging address and pairing. If it persists, restart the ADB server and reconnect. |
+| `failed to connect … Connection refused` after it worked | The TV's address or wireless connection port changed, or debugging was turned off. Read the current connection settings and reconnect. |
 | `gh release view` says `release not found` | There's no Release yet. Tell the person; offer [Build from source](#build-from-source) only if they want it. |
 | `releases/latest` answers 404 | The repository is private: use `gh` with the person's login. If `gh` isn't set up, ask the person to sign in with `gh auth login`, or offer [Build from source](#build-from-source). |
 | The `SHA256SUMS` check fails | Download both files again into an empty folder. If it fails twice, stop: don't install it. |
@@ -822,7 +950,7 @@ End every job, whether it finished or stopped, with one line:
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | The installed copy is newer. Don't add `-d`; see [Going back to an older version](#going-back-to-an-older-version). |
 | `INSTALL_FAILED_INSUFFICIENT_STORAGE` | Ask the person to free some space (Settings → Applications → Manage Installed Applications) and retry. |
 | `INSTALL_FAILED_NO_MATCHING_ABIS` or `INSTALL_FAILED_OLDER_SDK` | This TV can't run Celastrina; recheck the SDK level in Connect step 5. |
-| `cmd package compile` fails | Not fatal: Celastrina runs, but starts more slowly until Fire OS compiles it. Carry on and mention it. |
+| `cmd package compile` fails | Not fatal: Celastrina runs, but starts more slowly until Android compiles it. Carry on and mention it. |
 | `status` prints no `reply=` after opening the app once | Ask the person whether Celastrina opened on the TV. If it crashed, report it as a Celastrina bug with `$ADB -s $TV logcat -d \| grep -E 'AndroidRuntime\|Celastrina'`. |
 | `status` reports a `protocol_version` this runbook doesn't list | Stop and tell the person to pull a newer copy of the Celastrina repository. |
 | `adb uninstall` prints `Failure [DELETE_FAILED_INTERNAL_ERROR]` | Celastrina isn't installed (check for the exact line `package:dev.celastrina`). |
