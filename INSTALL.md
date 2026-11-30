@@ -45,9 +45,8 @@ Every Release is signed with one key. Its certificate's SHA-256 fingerprint is:
 
 Certificate verification is mandatory, including first installation. Use `scripts/verify-apk-signature.sh`
 with Android SDK build-tools installed; a checksum alone is insufficient. The trusted main pin is also recorded
-in `scripts/main-certificate.sha256`. Nightly uses a separate persistent key. Its public pin must be provisioned
-in `scripts/nightly-certificate.sha256` after independent verification by the signing-key custodian; it is currently
-unprovisioned. Never trust a pin obtained from the same release as the APK or use an ephemeral local debug key.
+in `scripts/main-certificate.sha256`. Nightly uses a separate persistent key. Its independently verified public pin is recorded
+in `scripts/nightly-certificate.sha256`. Never trust a pin obtained from the same release as the APK or use an ephemeral local debug key.
 
 ### Selected-channel release jobs
 
