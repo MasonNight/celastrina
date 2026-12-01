@@ -30,12 +30,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,7 +83,7 @@ private fun RowState?.titlesOrNull(): List<Title>? = when (this) {
 }
 
 /**
- * Home, Variant A "Hero + stacked rows": the focused Title's backdrop, logo, metadata and blurb fill the top, above
+ * Home: a compact, fixed Hero with the focused Title's backdrop, logo and metadata above
  * the Continue watching, Watchlist, Movies, Series, Anime and Cartoons rows. [onOpen] gets the row (a [HomeRow] or
  * [HouseholdRow]) and the Title; a Continue watching card goes to [onResume] instead. The Search button in the hero's
  * top-left, reached by pressing Up, calls [onSearch].
@@ -135,14 +140,16 @@ fun HomeScreen(
     }
 
     Box(Modifier.fillMaxSize().background(Background)) {
-        HeroBackdrop(model.hero?.second, Modifier.align(Alignment.TopEnd).fillMaxWidth().fillMaxHeight(0.62f))
+        HeroBackdrop(model.hero?.second, Modifier.align(Alignment.TopEnd).fillMaxWidth().fillMaxHeight(0.84f))
         Column(Modifier.fillMaxSize()) {
             SearchButton(model.focusSearch, Modifier.padding(start = 48.dp, top = 20.dp), onSearch)
-            HeroText(model.hero, Modifier.padding(start = 48.dp, top = 4.dp, end = 48.dp).fillMaxWidth(0.45f).height(176.dp))
+            HeroText(model.hero, Modifier.padding(start = 48.dp, top = 4.dp, end = 48.dp).fillMaxWidth(0.5f).height(128.dp))
             LazyColumn(
                 state = model.columnState,
-                contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp),
+                // Keep the first heading below the feather, including when Continue watching is absent.
+                contentPadding = PaddingValues(top = 28.dp, bottom = 80.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
+                modifier = Modifier.featheredTop(),
             ) {
                 householdRows(watched, listed, model, onFocus = { focused.value = it }, onOpen = onOpen, onResume = onResume)
                 items(HomeRow.entries, key = { it }) { homeRow ->
@@ -160,6 +167,18 @@ fun HomeScreen(
         }
     }
 }
+
+/** Fade only the scrolling Rows, leaving the Hero's artwork visible through their upper edge. */
+private fun Modifier.featheredTop(): Modifier =
+    // Destination-out must act on the Rows' layer rather than erasing the backdrop behind them.
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+        val featherHeight = 28.dp.toPx()
+        val feather = Brush.verticalGradient(listOf(Color.Black, Color.Transparent), endY = featherHeight)
+        onDrawWithContent {
+            drawContent()
+            drawRect(feather, size = Size(size.width, featherHeight), blendMode = BlendMode.DstOut)
+        }
+    }
 
 @Composable
 private fun SearchButton(focused: Boolean, modifier: Modifier, onClick: () -> Unit) {
@@ -195,31 +214,29 @@ private fun HeroBackdrop(hero: Hero?, modifier: Modifier) {
             modifier = Modifier.fillMaxSize(),
         )
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Background, 0.55f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Background)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            0.15f to Color.Transparent,
+            0.55f to Background.copy(alpha = 0.45f),
+            0.8f to Background.copy(alpha = 0.9f),
+            1f to Background,
+        )))
     }
 }
 
 @Composable
 private fun HeroText(shown: Pair<Title, Hero>?, modifier: Modifier) {
-    val (title, hero) = shown ?: return
+    // Reserve the same space while the first Hero loads, so its arrival doesn't move the focused Row.
     Column(modifier, verticalArrangement = Arrangement.Bottom) {
+        val (title, hero) = shown ?: return@Column
         HeroLogo(hero)
-        Spacer(Modifier.height(10.dp))
-        Text(metadataLine(title, hero), style = MaterialTheme.typography.bodyMedium, color = Dim, maxLines = 1)
         Spacer(Modifier.height(8.dp))
-        Text(
-            hero.blurb,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFFD0D3D9),
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Text(metadataLine(title, hero), style = MaterialTheme.typography.bodyMedium, color = Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /** The Title's logo, or its name as text when there is no logo or it won't load. */
 @Composable
-private fun HeroLogo(hero: Hero) = TitleLogo(hero.name, hero.logoUrl, MaterialTheme.typography.headlineMedium, maxHeight = 90.dp, maxWidth = 360.dp)
+private fun HeroLogo(hero: Hero) = TitleLogo(hero.name, hero.logoUrl, MaterialTheme.typography.headlineMedium, maxHeight = 64.dp, maxWidth = 360.dp)
 
 private fun metadataLine(title: Title, hero: Hero): String = listOfNotNull(
     hero.year?.toString(),
