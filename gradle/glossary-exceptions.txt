@@ -14,7 +14,8 @@ app/src/main/java/dev/celastrina/app/ExtensionsScreen.kt EnterUrl ExtensionList 
 app/src/main/java/dev/celastrina/app/FocusOnEntry.kt requestFocus
 app/src/main/java/dev/celastrina/app/GiveUpScreen.kt UnsupportedFormat
 app/src/main/java/dev/celastrina/app/HomeModel.kt focusTarget showHero
-app/src/main/java/dev/celastrina/app/HomeScreen.kt Kind backdropUrl focusTarget index kind listState logoUrl metadataLine posterUrl showHero target targetFocused targetRequester
+# Compose drawing callbacks name rendered pixels "content", rather than Catalogue Titles.
+app/src/main/java/dev/celastrina/app/HomeScreen.kt Kind backdropUrl drawContent focusTarget index kind listState logoUrl metadataLine onDrawWithContent posterUrl showHero target targetFocused targetRequester
 app/src/main/java/dev/celastrina/app/HouseholdRows.kt focusTarget item kind target targetFocused targetRequester
 app/src/main/java/dev/celastrina/app/Media3FailoverEvents.kt ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ERROR_CODE_IO_BAD_HTTP_STATUS Media3FailoverEvents UnsupportedFormat errorCode onPlayerError
 app/src/main/java/dev/celastrina/app/MediaCodecDecoders.kt MediaCodecDecoders videoMimeType
