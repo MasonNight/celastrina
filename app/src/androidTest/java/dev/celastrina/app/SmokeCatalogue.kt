@@ -76,6 +76,7 @@ internal class SmokeCatalogue(private val app: CelastrinaApplication, assets: As
         val series = catalogue.seriesDetails(SMOKE_SERIES_ID)
         catalogue.episodes(series, series.seasons.single())
         val heavy = catalogue.seriesDetails(HEAVY_SERIES_ID)
+        catalogue.hero(heavy.title)
         catalogue.episodes(heavy, heavy.seasons.first())
         Unit
     }
