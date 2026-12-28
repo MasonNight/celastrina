@@ -67,6 +67,20 @@ class ExtensionLoadingTest {
     }
 
     @Test
+    fun extensions_can_resolve_optional_settings_types_by_name() {
+        // Resolve against the installed app, outside the test APK's class loader.
+        val loader = context.classLoader
+        val activity = loader.loadClass("androidx.appcompat.app.AppCompatActivity")
+        val manager = loader.loadClass("androidx.fragment.app.FragmentManager")
+        val fragment = loader.loadClass("androidx.fragment.app.Fragment")
+        val dialog = loader.loadClass("androidx.fragment.app.DialogFragment")
+        assertEquals(manager, activity.getMethod("getSupportFragmentManager").returnType)
+        assertEquals(fragment, manager.getMethod("findFragmentByTag", String::class.java).returnType)
+        dialog.getConstructor()
+        dialog.getMethod("onCreate", android.os.Bundle::class.java)
+    }
+
+    @Test
     fun the_test_extension_opens_a_movie_by_imdb_id() = runBlocking {
         val streams = lookUp(movie("Night of the Living Dead", 1968, imdbId = "tt0063350"))
 
