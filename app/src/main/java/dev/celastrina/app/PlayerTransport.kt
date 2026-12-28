@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -72,6 +73,7 @@ internal fun PlayerTransport(
         if (menu != null && activeMenu == null) { menu = null; controls.reveal(nowMillis()) }
     }
     val root = remember { FocusRequester() }
+    var playFocused by remember { mutableStateOf(false) }
     val rewind = remember { FocusRequester() }
     val play = remember { FocusRequester() }
     val forward = remember { FocusRequester() }
@@ -121,6 +123,15 @@ internal fun PlayerTransport(
             if (key.action == KeyEvent.ACTION_UP) backDispatcher.onBackPressed()
             return@onPreviewKeyEvent true
         }
+        // A physical Select press can reveal and focus Play before its key-up arrives.
+        // Own both phases so the newly focused TV button cannot toggle a second time.
+        if (menu == null && (!visible || playFocused) &&
+            (key.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || key.keyCode == KeyEvent.KEYCODE_ENTER ||
+                key.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
+        ) {
+            if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) toggle()
+            return@onPreviewKeyEvent true
+        }
         if (key.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
         controls.input(nowMillis())
         when (key.keyCode) {
@@ -133,7 +144,6 @@ internal fun PlayerTransport(
                 when (key.keyCode) {
                     KeyEvent.KEYCODE_DPAD_LEFT -> { seek(-10_000); true }
                     KeyEvent.KEYCODE_DPAD_RIGHT -> { seek(10_000); true }
-                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { toggle(); true }
                     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> { controls.reveal(nowMillis()); true }
                     else -> false
                 }
@@ -146,7 +156,7 @@ internal fun PlayerTransport(
             if (menu == null) {
                 Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     TransportButton("Rewind", "↶ 10s", Modifier.size(76.dp).focusRequester(rewind).focusProperties { left = FocusRequester.Cancel; right = play; down = bottom.values.firstOrNull() ?: FocusRequester.Cancel; up = FocusRequester.Cancel }) { seek(-10_000) }
-                    TransportButton(if (playing) "Pause" else "Play", if (playing) "Ⅱ" else "▶", Modifier.size(96.dp).focusRequester(play).focusProperties { left = rewind; right = forward; down = bottom.values.firstOrNull() ?: FocusRequester.Cancel; up = FocusRequester.Cancel }) { toggle() }
+                    TransportButton(if (playing) "Pause" else "Play", if (playing) "Ⅱ" else "▶", Modifier.size(96.dp).onFocusChanged { playFocused = it.isFocused }.focusRequester(play).focusProperties { left = rewind; right = forward; down = bottom.values.firstOrNull() ?: FocusRequester.Cancel; up = FocusRequester.Cancel }) { toggle() }
                     TransportButton("Forward", "10s ↷", Modifier.size(76.dp).focusRequester(forward).focusProperties { left = play; right = FocusRequester.Cancel; down = bottom.values.firstOrNull() ?: FocusRequester.Cancel; up = FocusRequester.Cancel }) { seek(10_000) }
                 }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(48.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {

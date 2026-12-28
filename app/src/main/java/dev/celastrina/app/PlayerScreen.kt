@@ -80,7 +80,7 @@ sealed interface StreamToPlay {
  * cancels the Lookup. When no Source has anything to play, it says what happened at each, with [onBack] and Choose Stream.
  */
 @Composable
-fun PlayerScreen(request: PlayRequest, failoverMemory: FailoverMemory, continueWatching: ContinueWatching, logger: Logger, actions: (Player?) -> List<PlayerAction> = { emptyList() }, onBack: () -> Unit) {
+fun PlayerScreen(request: PlayRequest, failoverMemory: FailoverMemory, continueWatching: ContinueWatching, logger: Logger, actions: (Player?) -> List<PlayerAction> = { emptyList() }, onFinished: suspend () -> Unit = {}, onBack: () -> Unit) {
     var session by remember(request) { mutableStateOf<Session?>(null) }
     val current = session ?: when (val stream = request.stream) {
         is StreamToPlay.Chosen -> Session(request, number = 0)
@@ -93,7 +93,7 @@ fun PlayerScreen(request: PlayRequest, failoverMemory: FailoverMemory, continueW
     }
     DisposableEffect(request.lookup) { onDispose { request.lookup.cancel() } }
     key(current) {
-        PlayingStream(current.request, failoverMemory, continueWatching, logger, actions) { chosen, startAtMillis, playWhenReady ->
+        PlayingStream(current.request, failoverMemory, continueWatching, logger, actions, onFinished) { chosen, startAtMillis, playWhenReady ->
             session = Session(current.request.copy(stream = chosen, startAtMillis = startAtMillis, playWhenReady = playWhenReady), current.number + 1)
         }
     }
@@ -159,6 +159,7 @@ private fun PlayingStream(
     continueWatching: ContinueWatching,
     logger: Logger,
     actions: (Player?) -> List<PlayerAction>,
+    onFinished: suspend () -> Unit,
     playAgain: (StreamToPlay.Chosen, startAtMillis: Long, playWhenReady: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -171,6 +172,13 @@ private fun PlayingStream(
     val playback by session.state.collectAsState()
     LaunchedEffect(session) { session.run() }
 
+    val player = playback.player
+    LaunchedEffect(player) {
+        if (player != null) {
+            player.awaitPlaybackEnd()
+            onFinished()
+        }
+    }
     val ended = playback.ended
     if (ended != null) {
         GiveUpScreen(request.title, ended.reason, request.lookup, failoverMemory) { stream, handPicked ->
@@ -217,5 +225,21 @@ private fun FailoverNotice.message(): String {
             if (awayFromHouseholdsChoice) "$failed isn't working. $progress" else progress
         }
         FailoverNotice.Next.WaitingForSources -> "$failed isn't working, waiting for your other Sources…"
+    }
+}
+
+/** Only natural completion while playing advances the episode. Cancellation detaches a replaced player. */
+internal suspend fun Player.awaitPlaybackEnd() {
+    val end = kotlinx.coroutines.CompletableDeferred<Unit>()
+    val listener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (player.playbackState == Player.STATE_ENDED && player.playWhenReady) end.complete(Unit)
+        }
+    }
+    addListener(listener)
+    try {
+        if (playbackState != Player.STATE_ENDED || !playWhenReady) end.await()
+    } finally {
+        removeListener(listener)
     }
 }

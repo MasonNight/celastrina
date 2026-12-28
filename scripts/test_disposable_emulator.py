@@ -107,6 +107,8 @@ class DisposableEmulatorTest(unittest.TestCase):
             job.__exit__.assert_called_once()
             self.assertTrue((logs / "emulator.log").is_file())
             self.assertEqual(not (creation_code or boot_error), (logs / "tests.log").is_file())
+            create = job.__enter__.return_value.start.call_args_list[0].args[0]
+            self.assertEqual("tv_1080p", create[create.index("-d") + 1])
             if creation_code:
                 job.__enter__.return_value.start.assert_called_once()
             self.assertFalse((pool / str(runner.PORTS[0])).exists())

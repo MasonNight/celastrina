@@ -26,6 +26,27 @@ class ScreenSmokeTest {
     }
 
     @Test
+    fun finishing_an_episode_starts_the_next_without_remote_input() {
+        org.junit.Assume.assumeTrue(BuildConfig.DEBUG)
+        SmokeCatalogue(context.applicationContext as CelastrinaApplication, instrumentation.context.assets, playableSecond = true).use { catalogue ->
+            catalogue.seed()
+            try {
+                openActivity("dev.celastrina.OPEN_SERIES" to SMOKE_SERIES_ID)
+                screen(SMOKE_SERIES, SMOKE_SEASON)
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                await("first episode") { it.focusedLabelContains(SMOKE_EPISODE) }
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                await("first episode playing") { it.hasLabel("S1 E1") && it.focusedLabelContains("Pause") }
+                await("second episode playing") { it.hasLabel("S1 E2") && it.focusedLabelContains("Pause") }
+                // Let episode two finish so it leaves no unfinished card for the next Home test.
+                await("third episode Lookup") { it.hasLabel("S1 E3") && it.hasLabel("Finding a Stream") }
+            } finally {
+                closeActivity()
+            }
+        }
+    }
+
+    @Test
     fun HomeScreen_SettingsScreen_SourcesScreen_AddSourceScreen_ExtensionsScreen_TmdbKeyScreen_AboutScreen_open_with_focus() {
         openActivity()
         await("Home ready for remote input") { it.hasLabel("Search") || it.hasLabel("No TMDB key") }
@@ -135,17 +156,20 @@ class ScreenSmokeTest {
         await("Series screen with the episode card focused") { it.hasLabel(SMOKE_SEASON) && it.focusedLabelContains(SMOKE_EPISODE) }
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         await("player with Pause initially focused") { it.focusedLabelContains("Pause") }
+        // Keep the three-second fixture from auto-advancing during menu navigation.
+        press(KeyEvent.KEYCODE_MEDIA_PAUSE)
+        await("paused episode") { it.focusedLabelContains("Play") }
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         await("Episodes bottom action focused") { it.focusedLabelContains("Episodes") }
         press(KeyEvent.KEYCODE_DPAD_UP)
-        await("Up returns to Pause") { it.focusedLabelContains("Pause") }
+        await("Up returns to Play") { it.focusedLabelContains("Play") }
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         await("current Episode identified and focused") { it.focusedLabelContains("Current") && it.hasLabel(SMOKE_UNPLAYABLE_EPISODE) }
         press(KeyEvent.KEYCODE_BACK)
         await("Episodes focus restored after cancellation") { it.focusedLabelContains("Episodes") && !it.hasLabel("Episodes ·") }
         press(KeyEvent.KEYCODE_DPAD_UP)
-        await("same playback after cancellation") { it.focusedLabelContains("Pause") }
+        await("same playback after cancellation") { it.focusedLabelContains("Play") }
 
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         press(KeyEvent.KEYCODE_DPAD_CENTER)

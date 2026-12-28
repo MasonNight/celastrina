@@ -284,6 +284,8 @@ dependencies {
     implementation(project(":core"))
     // Bundled for Extensions to link against (ADR 0001); the app's shims extend it.
     implementation(libs.cloudstream.library)
+    // Some Extensions link AppCompat and Fragment types while registering their providers.
+    implementation(libs.appcompat)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
 

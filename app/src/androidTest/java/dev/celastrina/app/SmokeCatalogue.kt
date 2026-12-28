@@ -45,7 +45,7 @@ internal const val HEAVY_SERIES_LOGO_URL = "https://image.tmdb.org/t/p/w500/smok
  * The local Source serves the existing synthetic clip, then goes offline on demand to open Give up. It has nothing for
  * the Series' second episode, and holds its answer for the third until [answerSlowEpisode].
  */
-internal class SmokeCatalogue(private val app: CelastrinaApplication, assets: AssetManager) : AutoCloseable {
+internal class SmokeCatalogue(private val app: CelastrinaApplication, assets: AssetManager, private val playableSecond: Boolean = false) : AutoCloseable {
     private val server = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
     private val sourceAddress = "http://127.0.0.1:${server.localPort}"
     private val clip = assets.open("video.mp4").use { it.readBytes() }
@@ -69,6 +69,12 @@ internal class SmokeCatalogue(private val app: CelastrinaApplication, assets: As
 
         // Populate the same cache the real activity reads through the Catalogue's public API.
         val catalogue = Catalogue(CatalogueAnswers(), TmdbSettings("screen-smoke-test"), Locale.getDefault(), app.catalogueCache)
+        if (playableSecond) {
+            // This test opens the Series directly. Other tests may have populated real home Rows.
+            val series = catalogue.seriesDetails(SMOKE_SERIES_ID)
+            catalogue.episodes(series, series.seasons.single())
+            return@runBlocking
+        }
         val home = HomeRow.entries.map { catalogue.row(it) }.flatMap { it.titles }
         home.forEach { catalogue.hero(it) }
         catalogue.trending()
@@ -122,7 +128,8 @@ internal class SmokeCatalogue(private val app: CelastrinaApplication, assets: As
                 val (mime, body) = when {
                     path == "/manifest.json" -> "application/json" to
                         """{"id":"test.screen-smoke","version":"1.0.0","name":"Smoke Test Source","resources":["stream"],"types":["movie","series"],"idPrefixes":["tt99000001","tt99000002"]}""".encodeToByteArray()
-                    path == "/stream/movie/tt99000001.json" || path in SERIES_EPISODE_ONE -> "application/json" to
+                    path == "/stream/movie/tt99000001.json" || path in SERIES_EPISODE_ONE ||
+                        (playableSecond && path in episodePaths(2)) -> "application/json" to
                         """{"streams":[{"url":"$sourceAddress/smoke.mp4","description":"Smoke video"}]}""".encodeToByteArray()
                     path in SERIES_EPISODE_THREE -> "application/json" to
                         """{"streams":[{"infoHash":"0123456789abcdef0123456789abcdef01234567","description":"Torrent only"}]}""".encodeToByteArray()

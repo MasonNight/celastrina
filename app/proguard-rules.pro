@@ -13,6 +13,24 @@
 # The emulator test (ExtensionLoadingTest, run with -PtestBuildType=release) loads the test Extension against this.
 
 -keep class com.lagradost.** { *; }
+
+# Extension DEX can link these types during registration, even when the plugin's
+# optional settings dialog is never opened. Keep inherited method owners too.
+-keep class androidx.appcompat.app.AppCompatActivity
+-keep class androidx.fragment.app.FragmentActivity {
+    public androidx.fragment.app.FragmentManager getSupportFragmentManager();
+}
+-keep class androidx.fragment.app.FragmentManager {
+    public androidx.fragment.app.Fragment findFragmentByTag(java.lang.String);
+}
+-keep class androidx.fragment.app.Fragment {
+    public void onCreate(android.os.Bundle);
+}
+-keep class androidx.fragment.app.DialogFragment {
+    public <init>();
+    public void onCreate(android.os.Bundle);
+}
+
 -keep class okhttp3.** { *; }
 -keep class okio.** { *; }
 -keep class com.fasterxml.jackson.** { *; }

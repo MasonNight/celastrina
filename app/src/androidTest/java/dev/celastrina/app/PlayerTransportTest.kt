@@ -15,6 +15,32 @@ import java.util.concurrent.atomic.AtomicLong
 @org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlayerTransportTest {
+    @Test fun select_held_across_controls_appearing_toggles_only_once() {
+        withTransport { remote, time, player ->
+            focused(remote, "Pause")
+            time.set(6_000)
+            hidden(remote)
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            fun dispatch(event: KeyEvent) = instrumentation.runOnMainSync { dispatchKeyEvent(event) }
+            val now = android.os.SystemClock.uptimeMillis()
+            val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, 0).apply {
+                source = android.view.InputDevice.SOURCE_DPAD
+            }
+            dispatch(down)
+            try {
+                focused(remote, "Play")
+                dispatch(KeyEvent.changeTimeRepeat(down, android.os.SystemClock.uptimeMillis(), 1))
+            } finally {
+                dispatch(KeyEvent.changeAction(down, KeyEvent.ACTION_UP))
+            }
+            instrumentation.runOnMainSync { check(!player.playWhenReady) }
+            focused(remote, "Play")
+            remote.press(KeyEvent.KEYCODE_DPAD_CENTER)
+            focused(remote, "Pause")
+            instrumentation.runOnMainSync { check(player.playWhenReady) }
+        }
+    }
+
     @Test fun every_bottom_action_returns_Up_to_Play_and_menu_Back_restores_its_opener() {
         withTransport { remote, _, _ ->
             listOf("Choose Stream", "Subtitles", "Settings").forEachIndexed { index, action ->
@@ -105,7 +131,7 @@ class PlayerTransportTest {
         if (it.find { n -> n.contentDescription?.toString()?.contains("Rewind") == true } == null) it else null
     }
 
-    private fun withTransport(test: (Remote, AtomicLong, ExoPlayer) -> Unit) {
+    private fun withTransport(test: ComponentActivity.(Remote, AtomicLong, ExoPlayer) -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val activity = instrumentation.startActivitySync(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.apply {
@@ -128,7 +154,7 @@ class PlayerTransportTest {
             }
             val remote = Remote(instrumentation)
             focused(remote, "Pause")
-            test(remote, time, player)
+            activity.test(remote, time, player)
         } finally {
             instrumentation.runOnMainSync { activity.finish(); releasePlayer?.invoke() }
         }

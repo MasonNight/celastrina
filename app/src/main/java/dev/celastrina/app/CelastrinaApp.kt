@@ -188,14 +188,27 @@ fun CelastrinaApp(
                     // Back leaves the player, which also cancels finding a Stream or a Failover in progress.
                     BackHandler { screen = s.back }
                     val episodeLookup = remember(s) { lookUpIn(lookupScope, newStreamLookup()) }
+                    fun playEpisode(next: PlayRequest) {
+                        if (screen != s) {
+                            next.lookup.cancel()
+                            return
+                        }
+                        val back = (s.back as? Screen.SeriesDetail)?.copy(episode = next.watching?.reference?.episode) ?: s.back
+                        screen = Screen.Player(next, back)
+                    }
                     PlayerScreen(s.request, failoverMemory, continueWatching, logger, actions = {
-                        episodeActions(s.request, catalogue, episodeLookup, continueWatching) { next ->
-                            if (screen == s) {
-                                val back = (s.back as? Screen.SeriesDetail)?.copy(episode = next.watching?.reference?.episode) ?: s.back
-                                screen = Screen.Player(next, back)
-                            } else {
-                                next.lookup.cancel()
-                            }
+                        episodeActions(s.request, catalogue, episodeLookup, continueWatching, ::playEpisode)
+                    }, onFinished = finished@{
+                        val watching = s.request.watching ?: return@finished
+                        val current = watching.reference.episode ?: return@finished
+                        val next = try {
+                            val series = catalogue.seriesDetails(watching.title.tmdbId)
+                            nextEpisode(current, series.seasons) { catalogue.episodes(series, it) }
+                        } catch (_: CatalogueUnreadable) {
+                            null
+                        }
+                        if (next != null && screen == s) {
+                            playEpisode(next.preparePlayback(watching, continueWatching, episodeLookup))
                         }
                     }) { screen = s.back }
                 }
