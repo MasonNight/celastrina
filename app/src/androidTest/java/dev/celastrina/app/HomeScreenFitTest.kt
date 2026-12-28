@@ -128,15 +128,15 @@ class HomeScreenFitTest {
             val files = FileStorage(storage.root)
             try {
                 openHome(ContinueWatching(files, Clock.System), Watchlist(files))
-                remote.await("first Movie focused without artwork or Household Rows") { root ->
+                fun firstMovieFocused(root: android.view.accessibility.AccessibilityNodeInfo) =
                     root.focusedControlWithLabel { it.contentDescription?.toString() == SMOKE_MOVIE || it.text?.toString() == SMOKE_MOVIE }
-                }
+                remote.await("first Movie focused without artwork or Household Rows", ::firstMovieFocused)
                 val root = assertNotNull(remote.root)
                 assertTrue(root.find { it.text?.toString() in listOf("Continue watching", "Watchlist") } == null)
                 remote.press(KeyEvent.KEYCODE_DPAD_UP)
                 remote.await("Search focused without Continue watching") { it.focusedControlWithLabel { node -> node.text?.contains("Search") == true } }
                 remote.press(KeyEvent.KEYCODE_DPAD_DOWN)
-                remote.await("return to the first Movie") { it.focusedControlWithLabel { node -> node.text?.toString() == SMOKE_MOVIE } }
+                remote.await("return to the first Movie", ::firstMovieFocused)
             } finally {
                 activity?.let { opened -> instrumentation.runOnMainSync { opened.finish() } }
             }

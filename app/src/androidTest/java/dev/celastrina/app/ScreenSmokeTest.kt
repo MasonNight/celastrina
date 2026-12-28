@@ -38,6 +38,8 @@ class ScreenSmokeTest {
                 press(KeyEvent.KEYCODE_DPAD_CENTER)
                 await("first episode playing") { it.hasLabel("S1 E1") && it.focusedLabelContains("Pause") }
                 await("second episode playing") { it.hasLabel("S1 E2") && it.focusedLabelContains("Pause") }
+                // Let episode two finish so it leaves no unfinished card for the next Home test.
+                await("third episode Lookup") { it.hasLabel("S1 E3") && it.hasLabel("Finding a Stream") }
             } finally {
                 closeActivity()
             }

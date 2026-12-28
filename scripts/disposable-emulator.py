@@ -234,7 +234,7 @@ def run_device(pool, slots, sdk, image, boot_timeout, test_timeout, check, bundl
             subprocess.run([adb, "start-server"], check=True, timeout=20)
             with WindowsJob() as job, (logs / "emulator.log").open("wb") as emulator_log:
                 with (logs / "avdmanager.log").open("wb") as output:
-                    create = [avdmanager, "create", "avd", "-n", avd, "-k", image, "-p", work / f"{avd}.avd"]
+                    create = [avdmanager, "create", "avd", "-n", avd, "-k", image, "-d", "tv_1080p", "-p", work / f"{avd}.avd"]
                     creation = job.start(create, input_data=b"no\n", stdout=output, stderr=subprocess.STDOUT, env=env)
                     processes.append(creation)
                     if code := creation.wait(timeout=60):
