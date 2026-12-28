@@ -51,15 +51,7 @@ internal fun episodeActions(
             val current = watching.reference.episode
             val selected = episode.reference.episode
             if (selected?.isSameAs(current) != true) {
-                val saved = progress.of(episode.reference)
-                val label = episode.label()
-                play(PlayRequest(
-                    StreamToPlay.ToBeChosen(saved?.lastWorked),
-                    lookUp(episode.reference),
-                    "${watching.title.name} · $label",
-                    saved?.resumeAtMillis ?: 0,
-                    Watching(watching.title, episode.reference, label, episode.stillUrl ?: watching.imageUrl),
-                ))
+                play(episode.preparePlayback(watching, progress, lookUp))
             }
             close()
         }
@@ -132,4 +124,35 @@ private fun EpisodeMenu(watching: Watching, catalogue: Catalogue, close: () -> U
             }
         }
     }
+}
+
+internal fun Episode.preparePlayback(
+    watching: Watching,
+    progress: ContinueWatching,
+    lookUp: (TitleReference) -> TitleLookup,
+): PlayRequest {
+    val episode = this
+    val saved = progress.of(episode.reference)
+    val label = episode.label()
+    return PlayRequest(
+        StreamToPlay.ToBeChosen(saved?.lastWorked),
+        lookUp(episode.reference),
+        "${watching.title.name} · $label",
+        saved?.resumeAtMillis ?: 0,
+        Watching(watching.title, episode.reference, label, episode.stillUrl ?: watching.imageUrl),
+    )
+}
+
+internal suspend fun nextEpisode(
+    current: TitleReference.Episode,
+    seasons: List<Season>,
+    episodes: suspend (Season) -> List<Episode>,
+): Episode? {
+    val season = seasons.find { it.number == current.season } ?: return null
+    val listed = episodes(season)
+    if (listed.none { it.number == current.episode }) return null
+    listed.filter { it.number > current.episode }.minByOrNull { it.number }?.let { return it }
+    if (season.isSpecials) return null
+    val next = seasons.filter { it.number > current.season && it.episodeCount > 0 }.minByOrNull { it.number } ?: return null
+    return episodes(next).minByOrNull { it.number }
 }
