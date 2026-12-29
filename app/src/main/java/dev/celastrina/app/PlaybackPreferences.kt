@@ -32,7 +32,8 @@ internal fun Player.applyPlaybackChoices(choices: PlaybackChoices) {
     setPlaybackSpeed(choices.speed)
     trackSelectionParameters = trackSelectionParameters.buildUpon()
         .setPreferredAudioLanguage(choices.audioLanguage)
-        .setPreferredTextLanguage((choices.subtitles as? SubtitlePreference.Language)?.tag)
+        .setPreferredTextLanguage(choices.subtitles.preferredLanguage)
+        .setSelectUndeterminedTextLanguage(choices.subtitles == SubtitlePreference.Default)
         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, choices.subtitles == SubtitlePreference.Off)
         .build()
 }

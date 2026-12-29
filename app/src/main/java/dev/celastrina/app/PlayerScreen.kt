@@ -71,7 +71,7 @@ sealed interface StreamToPlay {
 }
 
 /**
- * Plays the requested Stream full screen, with fixed Center stage controls on the remote's D-pad. When a Stream stops
+ * Plays the requested Stream full screen, with compact playback controls on the remote's D-pad. When a Stream stops
  * working, Failover moves playback to the next one and a notice says so; Back leaves the player, which cancels it.
  * When Failover gives up, the error screen's Retry and Choose Stream start a new playback session here, from where
  * playback had got to. Every 10 s, and on leaving, [continueWatching] saves the position and the Stream that worked.
@@ -209,10 +209,17 @@ private fun PlayingStream(
             val player = playback.player ?: return@chooseStreamAction
             playAgain(StreamToPlay.Chosen(stream, true), player.currentPosition, player.playWhenReady)
         }
-        PlayerTransport(request.title, playback.player,
+        var intro by remember(player) { mutableStateOf<Stream.Intro?>(null) }
+        LaunchedEffect(player) {
+            if (player != null) intro = playback.introTiming?.load()
+        }
+        PlayerTransport(request.watching?.title?.name ?: request.title, playback.player,
             actions(playback.player) + streamAction + playbackMenuActions(playback.player) {
                 subtitleAppearance = PlaybackPreferences(context).load().appearance
-            })
+            },
+            episodeLabel = request.watching?.episodeLabel,
+            intro = intro,
+        )
         playback.notice?.let { CornerNotice(it.message()) }
     }
 }

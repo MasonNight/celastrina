@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.tv.material3.MaterialTheme
+import dev.celastrina.core.source.Stream
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicLong
@@ -121,6 +122,36 @@ class PlayerTransportTest {
         }
     }
 
+    @Test fun skip_intro_seeks_to_the_marker_and_preserves_pause_with_or_without_controls() {
+        withTransport(Stream.Intro(0, 1_500)) { remote, _, player ->
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val fixture = java.io.File(instrumentation.targetContext.cacheDir, "intro.mp4")
+            instrumentation.context.assets.open("video.mp4").use { input -> fixture.outputStream().use { input.copyTo(it) } }
+            try {
+                instrumentation.runOnMainSync {
+                    player.pause()
+                    player.setMediaItem(androidx.media3.common.MediaItem.fromUri(android.net.Uri.fromFile(fixture)))
+                    player.prepare()
+                }
+                for (key in listOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BACK)) {
+                    remote.await("source intro available") { it.find { n -> n.text?.toString() == "Skip Intro" } }
+                    remote.press(key)
+                    focusedText(remote, "Skip Intro")
+                    remote.press(KeyEvent.KEYCODE_DPAD_CENTER)
+                    remote.await("skipped to end without resuming") { root ->
+                        var skipped = false
+                        instrumentation.runOnMainSync { skipped = player.currentPosition == 1_500L && !player.playWhenReady }
+                        if (skipped && root.find { it.text?.toString() == "Skip Intro" } == null) root else null
+                    }
+                    if (key == KeyEvent.KEYCODE_DPAD_UP) {
+                        focused(remote, "Play")
+                        instrumentation.runOnMainSync { player.seekTo(0) }
+                    } else hidden(remote)
+                }
+            } finally { fixture.delete() }
+        }
+    }
+
     private fun focused(remote: Remote, label: String) = remote.await("$label focused") {
         it.focusedControlWithLabel { n -> n.contentDescription?.toString()?.contains(label) == true }
     }
@@ -131,7 +162,7 @@ class PlayerTransportTest {
         if (it.find { n -> n.contentDescription?.toString()?.contains("Rewind") == true } == null) it else null
     }
 
-    private fun withTransport(test: ComponentActivity.(Remote, AtomicLong, ExoPlayer) -> Unit) {
+    private fun withTransport(intro: Stream.Intro? = null, test: ComponentActivity.(Remote, AtomicLong, ExoPlayer) -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val activity = instrumentation.startActivitySync(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.apply {
@@ -148,7 +179,7 @@ class PlayerTransportTest {
                 val streamAction = chooseStreamAction(request) {}
                 activity.setContent {
                     MaterialTheme {
-                        PlayerTransport(request.title, player, listOf(streamAction) + playbackMenuActions(player) {}, time::get)
+                        PlayerTransport(request.title, player, listOf(streamAction) + playbackMenuActions(player) {}, time::get, intro = intro)
                     }
                 }
             }

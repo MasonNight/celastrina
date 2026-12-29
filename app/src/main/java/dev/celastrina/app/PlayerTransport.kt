@@ -4,7 +4,18 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.tv.material3.LocalContentColor
+import dev.celastrina.core.source.Stream
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,13 +71,15 @@ internal fun PlayerTransport(
     player: Player?,
     actions: List<PlayerAction> = emptyList(),
     nowMillis: () -> Long = SystemClock::uptimeMillis,
+    episodeLabel: String? = null,
+    intro: Stream.Intro? = null,
 ) {
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val controls = remember { PlayerControls(nowMillis()) }
     val visible by controls.visibility.collectAsState()
     var playing by remember { mutableStateOf(player?.playWhenReady == true) }
-    var position by remember { mutableLongStateOf(0) }
-    var duration by remember { mutableLongStateOf(0) }
+    var position by remember(player) { mutableLongStateOf(0) }
+    var duration by remember(player) { mutableLongStateOf(0) }
     var menu by remember { mutableStateOf<PlayerAction?>(null) }
     val activeMenu = actions.firstOrNull { it.id == menu?.id }
     LaunchedEffect(activeMenu?.id) {
@@ -74,6 +87,21 @@ internal fun PlayerTransport(
     }
     val root = remember { FocusRequester() }
     var playFocused by remember { mutableStateOf(false) }
+    val skip = remember { FocusRequester() }
+    var skipFocused by remember { mutableStateOf(false) }
+    var seekable by remember(player) { mutableStateOf(false) }
+    val inIntro = seekable && intro?.canSkip(position, duration) == true
+    var dismissed by remember(player, inIntro) { mutableStateOf(false) }
+    val skipVisible = inIntro && menu == null && (visible || !dismissed)
+    fun skipIntro() {
+        if (player != null && intro != null && player.isCurrentMediaItemSeekable &&
+            intro.canSkip(player.currentPosition, player.duration)
+        ) {
+            player.seekTo(intro.endMillis)
+            position = intro.endMillis
+            controls.input(nowMillis())
+        }
+    }
     val rewind = remember { FocusRequester() }
     val play = remember { FocusRequester() }
     val forward = remember { FocusRequester() }
@@ -102,20 +130,32 @@ internal fun PlayerTransport(
         while (true) {
             position = player?.currentPosition ?: 0
             duration = player?.duration?.coerceAtLeast(0) ?: 0
+            seekable = player?.isCurrentMediaItemSeekable == true
             controls.tick(nowMillis(), playing, menu != null)
             delay(100)
         }
     }
-    LaunchedEffect(visible, menu) {
+    LaunchedEffect(visible, menu, skipVisible && !visible) {
         if (menu == null) {
-            if (visible) (restore?.let(bottom::get) ?: play).requestFocusOnceShown() else root.requestFocusOnceShown()
+            when {
+                visible -> restore?.let(bottom::get) ?: play
+                skipVisible -> skip
+                else -> root
+            }.requestFocusOnceShown()
             restore = null
         }
     }
-    BackHandler(menu != null || visible) {
-        if (menu != null) { restore = menu?.id; menu = null; controls.reveal(nowMillis()) }
-        else controls.hide()
+    // Capture focus before removing the button. Disposal clears its focus before the effect runs.
+    val restorePlay = !skipVisible && skipFocused && visible && menu == null
+    LaunchedEffect(skipVisible) {
+        if (restorePlay) play.requestFocusOnceShown()
     }
+    BackHandler(menu != null || visible || skipVisible) {
+        if (menu != null) { restore = menu?.id; menu = null; controls.reveal(nowMillis()) }
+        else if (visible) controls.hide()
+        else dismissed = true
+    }
+    var handlingSelect by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
         val key = event.nativeKeyEvent
         if (key.keyCode == KeyEvent.KEYCODE_BACK && backDispatcher != null) {
@@ -125,11 +165,15 @@ internal fun PlayerTransport(
         }
         // A physical Select press can reveal and focus Play before its key-up arrives.
         // Own both phases so the newly focused TV button cannot toggle a second time.
-        if (menu == null && (!visible || playFocused) &&
+        if ((handlingSelect || (menu == null && (!visible || playFocused || skipFocused))) &&
             (key.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || key.keyCode == KeyEvent.KEYCODE_ENTER ||
                 key.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
         ) {
-            if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) toggle()
+            if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) {
+                handlingSelect = true
+                if (skipVisible && (!visible || skipFocused)) skipIntro() else toggle()
+            }
+            if (key.action == KeyEvent.ACTION_UP) handlingSelect = false
             return@onPreviewKeyEvent true
         }
         if (key.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
@@ -150,32 +194,67 @@ internal fun PlayerTransport(
             } else false
         }
     }.focusRequester(root).focusable()) {
-        if (visible) {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .6f), Color.Transparent, Color.Black.copy(alpha = .85f)))))
-            Text(title, Modifier.align(Alignment.TopStart).padding(48.dp), style = MaterialTheme.typography.headlineMedium)
-            if (menu == null) {
-                Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TransportButton("Rewind", "↶ 10s", Modifier.size(76.dp).focusRequester(rewind).focusProperties { left = FocusRequester.Cancel; right = play; down = bottom.values.firstOrNull() ?: FocusRequester.Cancel; up = FocusRequester.Cancel }) { seek(-10_000) }
-                    TransportButton(if (playing) "Pause" else "Play", if (playing) "Ⅱ" else "▶", Modifier.size(96.dp).onFocusChanged { playFocused = it.isFocused }.focusRequester(play).focusProperties { left = rewind; right = forward; down = bottom.values.firstOrNull() ?: FocusRequester.Cancel; up = FocusRequester.Cancel }) { toggle() }
-                    TransportButton("Forward", "10s ↷", Modifier.size(76.dp).focusRequester(forward).focusProperties { left = play; right = FocusRequester.Cancel; down = bottom.values.firstOrNull() ?: FocusRequester.Cancel; up = FocusRequester.Cancel }) { seek(10_000) }
-                }
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(48.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(playbackTime(position))
-                        Box(Modifier.weight(1f).height(4.dp).background(Color.White.copy(alpha = .3f))) {
-                            Box(Modifier.fillMaxWidth(if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f).height(4.dp).background(Color.White))
+        if (visible && menu == null) {
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .72f), Color.Black.copy(alpha = .93f))))
+                    .padding(start = 44.dp, end = 44.dp, top = 68.dp, bottom = 30.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        if (episodeLabel != null) {
+                            Text(episodeLabel, color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text("−${playbackTime((duration - position).coerceAtLeast(0))}")
+                        Text(title, style = MaterialTheme.typography.headlineMedium, color = Color.White,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        actions.forEachIndexed { actionPosition, action ->
-                            Button(onClick = { menu = action }, modifier = Modifier.focusRequester(bottom.getValue(action.id)).focusProperties {
+                    val firstAction = bottom.values.firstOrNull() ?: FocusRequester.Cancel
+                    val above = if (skipVisible) skip else FocusRequester.Cancel
+                    TransportButton("Rewind", Modifier.focusRequester(rewind).focusProperties {
+                        left = FocusRequester.Cancel; right = play; down = firstAction; up = above
+                    }) { seek(-10_000) }
+                    TransportButton(if (playing) "Pause" else "Play", Modifier.onFocusChanged { playFocused = it.isFocused }
+                        .focusRequester(play).focusProperties {
+                            left = rewind; right = forward; down = firstAction; up = above
+                        }) { toggle() }
+                    TransportButton("Forward", Modifier.focusRequester(forward).focusProperties {
+                        left = play; right = FocusRequester.Cancel; down = firstAction; up = above
+                    }) { seek(10_000) }
+                }
+                Timeline(position, duration)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    actions.forEachIndexed { actionPosition, action ->
+                        Button(
+                            onClick = { menu = action },
+                            colors = transportColors(),
+                            contentPadding = PaddingValues(horizontal = 15.dp, vertical = 9.dp),
+                            modifier = Modifier.focusRequester(bottom.getValue(action.id)).focusProperties {
                                 up = play; down = FocusRequester.Cancel
                                 left = actions.getOrNull(actionPosition - 1)?.let { bottom.getValue(it.id) } ?: FocusRequester.Cancel
                                 right = actions.getOrNull(actionPosition + 1)?.let { bottom.getValue(it.id) } ?: FocusRequester.Cancel
-                            }) { Text(action.label) }
+                            },
+                        ) {
+                            if (action.id == "subtitles") {
+                                CaptionIcon()
+                                Box(Modifier.width(8.dp))
+                            }
+                            Text(action.label, style = MaterialTheme.typography.labelLarge)
                         }
                     }
+                }
+            }
+        }
+        if (skipVisible) {
+            Box(Modifier.align(Alignment.BottomEnd).padding(end = 44.dp, bottom = if (visible) 218.dp else 42.dp)) {
+                Button(
+                    onClick = ::skipIntro,
+                    modifier = Modifier.focusRequester(skip).onFocusChanged { skipFocused = it.isFocused }
+                        .focusProperties { down = if (visible) play else FocusRequester.Cancel },
+                    colors = transportColors(),
+                ) {
+                    Text("Skip Intro", style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
@@ -186,9 +265,73 @@ internal fun PlayerTransport(
 }
 
 @Composable
-private fun TransportButton(label: String, icon: String, modifier: Modifier, click: () -> Unit) {
-    Button(onClick = click, modifier = modifier.semantics { contentDescription = label }, shape = ButtonDefaults.shape(CircleShape)) {
-        Text(icon, modifier = Modifier.clearAndSetSemantics {})
+private fun transportColors() = ButtonDefaults.colors(
+    containerColor = Color(0xB339393F), contentColor = Color.White,
+    focusedContainerColor = Color.White, focusedContentColor = Color.Black,
+)
+
+@Composable
+private fun Timeline(position: Long, duration: Long) {
+    val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(10.dp)) {
+            val start = Offset(0f, center.y)
+            val progress = Offset(size.width * fraction, center.y)
+            drawLine(Color.White.copy(alpha = .35f), start, Offset(size.width, center.y), 4.dp.toPx(), StrokeCap.Round)
+            drawLine(Color.White, start, progress, 4.dp.toPx(), StrokeCap.Round)
+            drawCircle(Color.White, 5.dp.toPx(), progress)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(playbackTime(position), style = MaterialTheme.typography.labelMedium, color = Color.White)
+            Text(if (duration > 0) "−${playbackTime((duration - position).coerceAtLeast(0))}" else "–:––",
+                style = MaterialTheme.typography.labelMedium, color = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun CaptionIcon() {
+    val tint = LocalContentColor.current
+    Canvas(Modifier.size(18.dp, 14.dp).clearAndSetSemantics {}) {
+        val stroke = 1.5.dp.toPx()
+        drawRoundRect(tint, cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = Stroke(stroke))
+        for (y in listOf(.4f, .66f)) {
+            drawLine(tint, Offset(size.width * .22f, size.height * y), Offset(size.width * .78f, size.height * y), stroke, StrokeCap.Round)
+        }
+    }
+}
+
+@Composable
+private fun TransportButton(label: String, modifier: Modifier, click: () -> Unit) {
+    Button(
+        onClick = click, modifier = modifier.size(46.dp).semantics { contentDescription = label },
+        shape = ButtonDefaults.shape(CircleShape), colors = transportColors(), contentPadding = PaddingValues(0.dp),
+    ) {
+        val tint = LocalContentColor.current
+        Box(Modifier.fillMaxSize().clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(24.dp)) {
+                val unit = size.width / 24
+                when (label) {
+                    "Play" -> drawPath(Path().apply {
+                        moveTo(6 * unit, 3 * unit)
+                        lineTo(21 * unit, 12 * unit)
+                        lineTo(6 * unit, 21 * unit)
+                        close()
+                    }, tint)
+                    "Pause" -> for (x in listOf(5f, 14f)) {
+                        drawRect(tint, Offset(x * unit, 3 * unit), Size(5 * unit, 18 * unit))
+                    }
+                    else -> {
+                        val sign = if (label == "Forward") 1 else -1
+                        val stroke = Stroke(1.8f * unit, cap = StrokeCap.Round)
+                        drawArc(tint, -90f, -sign * 300f, false, Offset(unit, 2 * unit), Size(22 * unit, 21 * unit), style = stroke)
+                        val tip = Offset((12 + sign * 2) * unit, 2 * unit)
+                        for (dy in listOf(-3, 3)) drawLine(tint, tip, tip + Offset(-sign * 3 * unit, dy * unit), stroke.width, StrokeCap.Round)
+                    }
+                }
+            }
+            if (label == "Forward" || label == "Rewind") Text("10", style = MaterialTheme.typography.labelSmall)
+        }
     }
 }
 

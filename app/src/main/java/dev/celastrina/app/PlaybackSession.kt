@@ -40,7 +40,7 @@ internal class PlaybackSession(
     private val checkAddress: suspend (Stream) -> PlayerEvent.AddressCheckAnswer = Stream::checkAddress,
     private val createPlayer: (Stream, startAtMillis: Long) -> ExoPlayer,
 ) {
-    data class State(val player: ExoPlayer? = null, val notice: FailoverNotice? = null, val ended: Ended? = null)
+    data class State(val player: ExoPlayer? = null, val notice: FailoverNotice? = null, val ended: Ended? = null, val introTiming: Stream.IntroTiming? = null)
 
     data class Ended(val reason: FailoverStep.GaveUp, val positionMillis: Long, val playWhenReady: Boolean)
 
@@ -109,7 +109,7 @@ internal class PlaybackSession(
                 player.addListener(events)
                 player.playWhenReady = playWhenReady
             }
-            playback.value = State(attempt?.player, failover.notice)
+            playback.value = State(attempt?.player, failover.notice, introTiming = stream?.introTiming)
             addressChecks.update(failover) { applyStep(failover.on(it)) }
         }
 

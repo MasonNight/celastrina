@@ -13,6 +13,13 @@ internal data class PlaybackChoices(
 }
 
 internal sealed interface SubtitlePreference {
+    val preferredLanguage: String?
+        get() = when (this) {
+            Default -> "en"
+            Off -> null
+            is Language -> tag
+        }
+
     data object Default : SubtitlePreference
     data object Off : SubtitlePreference
     data class Language(val tag: String) : SubtitlePreference

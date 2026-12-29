@@ -25,7 +25,20 @@ data class Stream(
     /** HTTP request headers playback must send, such as a token or Referer. */
     val headers: Map<String, String> = emptyMap(),
     val subtitles: List<Subtitle> = emptyList(),
+    val introTiming: IntroTiming? = null,
 ) {
+    /** Resolve only for the playing Stream. Optional markers must never hold up Lookup or playback. */
+    fun interface IntroTiming {
+        suspend fun load(): Intro?
+    }
+
+    data class Intro(val startMillis: Long, val endMillis: Long) : IntroTiming {
+        override suspend fun load() = this
+
+        fun canSkip(positionMillis: Long, durationMillis: Long): Boolean =
+            startMillis >= 0 && positionMillis in startMillis until endMillis && endMillis < durationMillis
+    }
+
     enum class Delivery(val isPlayable: Boolean) {
         /** A single http(s) file. */
         Progressive(true),

@@ -20,7 +20,9 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import java.io.IOException
 import java.net.URI
 import java.net.URISyntaxException
@@ -141,6 +143,7 @@ internal class StremioAddon(private val http: HttpClient, private val manifestUr
                 bitrate = hints?.bitrate,
                 sizeBytes = hints?.size ?: behaviorHints?.videoSize,
                 headers = behaviorHints?.proxyHeaders?.request.orEmpty(),
+                introTiming = hints?.intro(),
                 subtitles = subtitles.map { Stream.Subtitle(it.url, language = it.lang) },
             )
         }
@@ -232,7 +235,16 @@ internal class StremioAddon(private val http: HttpClient, private val manifestUr
         val size: Long? = null,
         val delivery: String? = null,
         val drm: Boolean? = null,
-    )
+        val introStartMillis: JsonElement? = null,
+        val introEndMillis: JsonElement? = null,
+    ) {
+        // A malformed optional hint must not discard an otherwise playable Stream.
+        fun intro(): Stream.Intro? {
+            val start = (introStartMillis as? JsonPrimitive)?.longOrNull ?: return null
+            val end = (introEndMillis as? JsonPrimitive)?.longOrNull ?: return null
+            return Stream.Intro(start, end).takeIf { start >= 0 && end > start }
+        }
+    }
 
     companion object {
         private const val MANIFEST = "/manifest.json"
