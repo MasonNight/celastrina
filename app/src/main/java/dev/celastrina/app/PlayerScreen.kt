@@ -16,6 +16,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +25,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
@@ -41,7 +44,9 @@ import dev.celastrina.core.household.WorkedStream
 import dev.celastrina.core.port.Clock
 import dev.celastrina.core.port.Logger
 import dev.celastrina.core.source.Stream
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * What Play, Choose Stream or an episode card asks the player for: [stream] of [title], from [lookup], which may still
@@ -81,6 +86,11 @@ sealed interface StreamToPlay {
  */
 @Composable
 fun PlayerScreen(request: PlayRequest, failoverMemory: FailoverMemory, continueWatching: ContinueWatching, logger: Logger, actions: (Player?) -> List<PlayerAction> = { emptyList() }, onFinished: suspend () -> Unit = {}, onBack: () -> Unit) {
+    // Home can stop the Activity without disposing its composition. Leave the player just as Back does.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        request.lookup.cancel()
+        onBack()
+    }
     var session by remember(request) { mutableStateOf<Session?>(null) }
     val current = session ?: when (val stream = request.stream) {
         is StreamToPlay.Chosen -> Session(request, number = 0)
@@ -170,14 +180,23 @@ private fun PlayingStream(
         }
     }
     val playback by session.state.collectAsState()
-    LaunchedEffect(session) { session.run() }
+    // A stopped Activity may not recompose until it returns. Cancel playback and Failover immediately.
+    val playbackScope = rememberCoroutineScope()
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { playbackScope.cancel() }
+    DisposableEffect(session) {
+        val job = playbackScope.launch { session.run() }
+        onDispose { job.cancel() }
+    }
 
     val player = playback.player
-    LaunchedEffect(player) {
-        if (player != null) {
-            player.awaitPlaybackEnd()
-            onFinished()
+    DisposableEffect(player) {
+        val completion = playbackScope.launch {
+            if (player != null) {
+                player.awaitPlaybackEnd()
+                onFinished()
+            }
         }
+        onDispose { completion.cancel() }
     }
     val ended = playback.ended
     if (ended != null) {
