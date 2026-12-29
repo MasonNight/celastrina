@@ -3,7 +3,12 @@ package dev.celastrina.app
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -84,13 +89,18 @@ private fun PlaybackMenu(player: Player?, preferences: PlaybackPreferences, subt
             }
         }
     }
+    fun subtitleChoice(label: String, preference: SubtitlePreference) =
+        MenuChoice(if (choices.subtitles == preference) "✓ $label" else label) {
+            player?.let { it.trackSelectionParameters = it.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).build() }
+            save(choices.copy(subtitles = preference))
+        }
     BackHandler(page != null) { page = null }
     val options = when (page) {
         MenuPage.Audio -> trackChoices(C.TRACK_TYPE_AUDIO)
-        MenuPage.Tracks -> listOf(MenuChoice(if (choices.subtitles == SubtitlePreference.Off) "✓ Off" else "Off") {
-            player?.let { it.trackSelectionParameters = it.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).build() }
-            save(choices.copy(subtitles = SubtitlePreference.Off))
-        }) + trackChoices(C.TRACK_TYPE_TEXT)
+        MenuPage.Tracks -> listOf(
+            subtitleChoice("Off", SubtitlePreference.Off),
+            subtitleChoice("Auto (English)", SubtitlePreference.Default),
+        ) + trackChoices(C.TRACK_TYPE_TEXT)
         MenuPage.Speed -> playbackSpeeds.map { speed -> MenuChoice("${if (choices.speed == speed) "✓ " else ""}${speed}×") { save(choices.copy(speed = speed)) } }
         MenuPage.Appearance -> SubtitleAppearance.entries.map { appearance -> MenuChoice("${if (choices.appearance == appearance) "✓ " else ""}${appearance.name}") { save(choices.copy(appearance = appearance)) } }
         MenuPage.Quality -> listOf(MenuChoice("Auto") {
@@ -99,19 +109,25 @@ private fun PlaybackMenu(player: Player?, preferences: PlaybackPreferences, subt
         null -> (if (subtitles) listOf(MenuPage.Tracks, MenuPage.Appearance) else listOf(MenuPage.Audio, MenuPage.Speed, MenuPage.Quality)).map { name -> MenuChoice(name.label) { page = name } }
     }
     val focus = remember(page) { FocusRequester() }
-    Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .95f)).padding(horizontal = 80.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Text(page?.label ?: if (subtitles) "Subtitles" else "Settings", style = MaterialTheme.typography.headlineMedium)
-        val preferred = when (page) { MenuPage.Audio -> choices.audioLanguage; MenuPage.Tracks -> (choices.subtitles as? SubtitlePreference.Language)?.tag; else -> null }
-        if (preferred != null) {
-            Text("Preferred language: $preferred · uses an available track when missing", style = MaterialTheme.typography.titleMedium)
-        }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (options.isEmpty()) item { Text("No supported tracks available", style = MaterialTheme.typography.titleLarge) }
-            itemsIndexed(options) { trackPosition, choice ->
-                Button(onClick = choice.select, modifier = if (trackPosition == 0) Modifier.focusRequester(focus) else Modifier) { Text(choice.label, style = MaterialTheme.typography.titleLarge) }
+    Box(Modifier.fillMaxSize().padding(horizontal = 44.dp, vertical = 32.dp), contentAlignment = Alignment.BottomEnd) {
+        Column(
+            Modifier.width(350.dp).heightIn(max = 440.dp)
+                .background(Color(0xF21C1C20), RoundedCornerShape(22.dp)).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(page?.label ?: if (subtitles) "Subtitles" else "Settings", style = MaterialTheme.typography.headlineMedium)
+            val preferred = when (page) { MenuPage.Audio -> choices.audioLanguage; MenuPage.Tracks -> (choices.subtitles as? SubtitlePreference.Language)?.tag; else -> null }
+            if (preferred != null) {
+                Text("Preferred language: $preferred · uses an available track when missing", style = MaterialTheme.typography.titleMedium)
             }
-            item { Button(onClick = { if (page != null) page = null else close() }, modifier = if (options.isEmpty()) Modifier.focusRequester(focus) else Modifier) { Text("Back") } }
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (options.isEmpty()) item { Text("No supported tracks available", style = MaterialTheme.typography.titleLarge) }
+                itemsIndexed(options) { trackPosition, choice ->
+                    Button(onClick = choice.select, modifier = if (trackPosition == 0) Modifier.focusRequester(focus) else Modifier) { Text(choice.label, style = MaterialTheme.typography.titleLarge) }
+                }
+                item { Button(onClick = { if (page != null) page = null else close() }, modifier = if (options.isEmpty()) Modifier.focusRequester(focus) else Modifier) { Text("Back") } }
+            }
         }
     }
-    LaunchedEffect(page) { focus.requestFocus() }
+    LaunchedEffect(page) { focus.requestFocusOnceShown() }
 }

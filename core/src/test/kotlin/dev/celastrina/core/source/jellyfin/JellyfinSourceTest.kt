@@ -156,6 +156,11 @@ class JellyfinSourceTest {
         val stream = (outcome as LookupOutcome.Streams).streams.single()
         assertEquals("173a94d516c79947da16ba9b1b84a4e0", stream.id)
         assertEquals("Pioneer One - S01E03 - Alone in the Night", stream.label)
+        assertTrue(jellyfin.requests.none { it.startsWith("/MediaSegments/") })
+        assertEquals(Stream.Intro(12_500, 83_450), stream.introTiming?.load())
+        assertEquals("/MediaSegments/${stream.id}?includeSegmentTypes=Intro", jellyfin.requests.last())
+        jellyfin.behindDownProxy = true
+        assertEquals(null, stream.introTiming?.load())
     }
 
     @Test

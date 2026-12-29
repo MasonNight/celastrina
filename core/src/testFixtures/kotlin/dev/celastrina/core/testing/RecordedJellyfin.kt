@@ -115,6 +115,8 @@ class RecordedJellyfin(
         when {
             exchange.requestMethod != "GET" -> exchange.send(405, "", "text/plain")
             path == "/Items" -> answerItems(exchange)
+            path == "/MediaSegments/173a94d516c79947da16ba9b1b84a4e0" ->
+                exchange.send(200, """{"Items":[{"Type":"Recap"},{"Type":"Intro","StartTicks":125000000,"EndTicks":834500000}]}""", JSON)
             EPISODES.matches(path) -> answerEpisodes(exchange, EPISODES.matchEntire(path)!!.groupValues[1])
             path == "/Users/$USER_ID" -> exchange.send(200, resource("users-$USER_ID.json"), JSON)
             else -> exchange.send(404, "", "text/plain")

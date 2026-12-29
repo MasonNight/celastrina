@@ -18,13 +18,21 @@ class PlaybackPreferencesTest {
         val captions = java.io.File(context.cacheDir, "preference-captions.vtt")
         instrumentation.context.assets.open("video.mp4").use { input -> video.outputStream().use { input.copyTo(it) } }
         captions.writeText("WEBVTT\n\n00:00.000 --> 00:02.000\nFixture captions\n")
-        val item = androidx.media3.common.MediaItem.Builder().setUri(android.net.Uri.fromFile(video))
+        fun item(language: String?) = androidx.media3.common.MediaItem.Builder().setUri(android.net.Uri.fromFile(video))
             .setSubtitleConfigurations(listOf(androidx.media3.common.MediaItem.SubtitleConfiguration.Builder(android.net.Uri.fromFile(captions))
-                .setMimeType(androidx.media3.common.MimeTypes.TEXT_VTT).setLanguage("en").build())).build()
+                .setMimeType(androidx.media3.common.MimeTypes.TEXT_VTT).setLanguage(language).build())).build()
         var player: androidx.media3.exoplayer.ExoPlayer? = null
         try {
-            preferences.save(PlaybackChoices(audioLanguage = "ja", subtitles = SubtitlePreference.Language("ja"), speed = 1.25f))
-            repeat(3) { replacement ->
+            val cases = listOf(
+                SubtitlePreference.Language("ja") to "en",
+                SubtitlePreference.Default to "en",
+                SubtitlePreference.Default to null,
+                SubtitlePreference.Language("en") to "en",
+                SubtitlePreference.Off to "en",
+            )
+            for ((choice, language) in cases) {
+                preferences.save(PlaybackChoices(audioLanguage = "ja", subtitles = choice, speed = 1.25f))
+                val item = item(language)
                 instrumentation.runOnMainSync {
                     player = androidx.media3.exoplayer.ExoPlayer.Builder(context).build().apply {
                         applyPlaybackChoices(PlaybackPreferences(storage).load())
@@ -41,10 +49,10 @@ class PlaybackPreferencesTest {
                 assertTrue("Fixture plays despite unavailable preferred languages", ready)
                 instrumentation.runOnMainSync {
                     assertEquals(1.25f, player!!.playbackParameters.speed)
-                    assertEquals(replacement == 2, player!!.trackSelectionParameters.disabledTrackTypes.contains(androidx.media3.common.C.TRACK_TYPE_TEXT))
+                    assertEquals(choice == SubtitlePreference.Off, player!!.trackSelectionParameters.disabledTrackTypes.contains(androidx.media3.common.C.TRACK_TYPE_TEXT))
                     assertTrue(player!!.currentTracks.groups.any { it.type == androidx.media3.common.C.TRACK_TYPE_TEXT })
-                    if (replacement == 1) {
-                        assertTrue("Preferred English sidecar is selected", player!!.currentTracks.groups.any { group ->
+                    if (choice == SubtitlePreference.Default || choice == SubtitlePreference.Language("en")) {
+                        assertTrue("$choice selects sidecar with language $language", player!!.currentTracks.groups.any { group ->
                             group.type == androidx.media3.common.C.TRACK_TYPE_TEXT && group.isSelected
                         })
                     }
@@ -52,13 +60,7 @@ class PlaybackPreferencesTest {
                     player = null
                 }
                 assertEquals("ja", preferences.load().audioLanguage)
-                if (replacement == 0) {
-                    assertEquals(SubtitlePreference.Language("ja"), preferences.load().subtitles)
-                    preferences.save(preferences.load().copy(subtitles = SubtitlePreference.Language("en")))
-                } else if (replacement == 1) {
-                    assertEquals(SubtitlePreference.Language("en"), preferences.load().subtitles)
-                    preferences.save(preferences.load().copy(subtitles = SubtitlePreference.Off))
-                }
+                assertEquals(choice, preferences.load().subtitles)
             }
             assertEquals(SubtitlePreference.Off, PlaybackPreferences(storage).load().subtitles)
         } finally {

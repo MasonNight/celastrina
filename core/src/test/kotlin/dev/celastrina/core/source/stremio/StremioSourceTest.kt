@@ -114,6 +114,7 @@ class StremioSourceTest {
         val episode = pioneerOneEpisode.copy(episode = TitleReference.Episode(1, 2, 2, null))
         val streams = (household().lookUp(episode) as LookupOutcome.Streams).streams
 
+        assertEquals(listOf(null, null, Stream.Intro(12_000, 85_000)), streams.map { it.introTiming?.load() })
         assertEquals(
             listOf(Stream.Delivery.Unknown, Stream.Delivery.Dash, Stream.Delivery.Hls),
             streams.map { it.delivery },

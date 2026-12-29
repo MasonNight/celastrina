@@ -6,6 +6,14 @@ The Catalogue shows what exists to watch; your Sources determine what you can pl
 
 Save titles to your Watchlist, pick up from Continue watching, and let automatic Failover try another Stream when playback fails.
 
+## Playback
+
+Press Select to play or pause. With the controls visible, use Left and Right for the 10-second seek buttons and Down for Episodes, Choose Stream, Subtitles and Settings. Subtitles default to English, with unlabeled tracks as a fallback.
+
+**Skip Intro** appears only during a marked intro on a seekable Stream. Press Up from the playback buttons and Select to skip. When the controls fade, Select activates the remaining prompt and Back dismisses it. The dedicated Play/Pause key still controls playback.
+
+Jellyfin episodes use the server’s Intro media segment. Stremio-compatible add-ons can supply both `introStartMillis` and `introEndMillis` under `behaviorHints.celastrina` on each Stream. Both values are milliseconds from the start of the video.
+
 ## Installing
 
 You'll need a compatible TV running Android 7.1 (API 25) or newer and a macOS, Linux or Windows computer. Android-based Fire TVs running Fire OS 6 or newer are included; Vega OS devices cannot run the app. Device coverage includes Fire OS 7 and Android TV emulator checks, rather than every physical TV model.

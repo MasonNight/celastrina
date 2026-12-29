@@ -179,6 +179,9 @@ internal class MediaServer(
                 bitrate = bitrate,
                 sizeBytes = size,
                 headers = headers,
+                introTiming = if (kind == MediaServerKinds.Jellyfin && item.episode != null) {
+                    Stream.IntroTiming { intro(item.id, headers) }
+                } else null,
                 // Jellyfin and Emby turn any text subtitle, in the file or beside it, into WebVTT on request.
                 subtitles = streams.filter { it.type == "Subtitle" && it.isTextSubtitle }.map {
                     Stream.Subtitle("$url/Videos/${item.id}/$id/Subtitles/${it.index}/Stream.vtt", language = it.language.known(), label = it.displayTitle)
@@ -186,6 +189,30 @@ internal class MediaServer(
             )
         }
     }
+
+    private suspend fun intro(episodeId: String, headers: Map<String, String>): Stream.Intro? = try {
+        val response = checked(http.get("$url/MediaSegments/$episodeId?includeSegmentTypes=Intro", headers))
+        parse<Segments>(response).items.firstNotNullOfOrNull { segment ->
+            val start = segment.startTicks ?: return@firstNotNullOfOrNull null
+            val end = segment.endTicks ?: return@firstNotNullOfOrNull null
+            if (segment.type != "Intro" || start < 0 || end <= start) null
+            else Stream.Intro(start / 10_000, end / 10_000)
+        }
+    } catch (_: RequestFailed) {
+        null // Older servers need not support MediaSegments.
+    } catch (_: IOException) {
+        null
+    }
+
+    @Serializable
+    private data class Segments(@SerialName("Items") val items: List<Segment> = emptyList())
+
+    @Serializable
+    private data class Segment(
+        @SerialName("Type") val type: String? = null,
+        @SerialName("StartTicks") val startTicks: Long? = null,
+        @SerialName("EndTicks") val endTicks: Long? = null,
+    )
 
     /** The `MediaBrowser` scheme both servers read, naming Celastrina and this TV, with the access token once there is one. */
     private fun authorization(token: String?) = buildString {
