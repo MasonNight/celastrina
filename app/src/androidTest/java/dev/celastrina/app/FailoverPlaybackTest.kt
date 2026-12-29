@@ -241,8 +241,58 @@ class FailoverPlaybackTest {
 
     @Test
     @OptIn(UnstableApi::class)
+    fun leaving_for_home_releases_the_playing_stream() {
+        val context = instrumentation.targetContext
+        // A sleeping Fire TV can create an Activity without ever resuming it.
+        Remote(instrumentation).press(android.view.KeyEvent.KEYCODE_WAKEUP)
+        val activity = instrumentation.startActivitySync(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.apply {
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }) as androidx.activity.ComponentActivity
+        val first = unknownStream("video").copy(delivery = Stream.Delivery.Progressive, label = "First fixture")
+        val second = first.copy(id = "second", label = "Second fixture")
+        val lookup = Lookup(listOf(SourceLookup(StreamSource(first.sourceId), LookupOutcome.Streams(listOf(first, second)))), Clock.System.nowMillis())
+        val request = PlayRequest(StreamToPlay.Chosen(first, true), TitleLookup(MutableStateFlow(lookup), {}, {}), "Fixture")
+        val files = FileStorage(storage.root)
+        var observed: Player? = null
+        try {
+            instrumentation.runOnMainSync {
+                activity.setContent {
+                    androidx.tv.material3.MaterialTheme {
+                        PlayerScreen(request, FailoverMemory(files, Clock.System), ContinueWatching(files, Clock.System), Logger.StandardOut,
+                            actions = { observed = it; emptyList() }, onBack = {})
+                    }
+                }
+            }
+            val remote = Remote(instrumentation)
+            remote.await("playing before Home") { root ->
+                var playing = false
+                instrumentation.runOnMainSync { playing = observed?.isPlaying == true }
+                if (playing) root else null
+            }
+            lateinit var original: ExoPlayer
+            instrumentation.runOnMainSync {
+                original = observed as ExoPlayer
+                original.repeatMode = Player.REPEAT_MODE_ONE
+                check(activity.moveTaskToBack(true))
+            }
+            val deadline = SystemClock.uptimeMillis() + 5_000
+            var released = false
+            while (!released && SystemClock.uptimeMillis() < deadline) {
+                instrumentation.runOnMainSync { released = original.isReleased }
+                Thread.sleep(100)
+            }
+            instrumentation.runOnMainSync {
+                assertTrue(original.isReleased, "Player survived Home, playing=${original.isPlaying}")
+            }
+        } finally { instrumentation.runOnMainSync { activity.finish() } }
+    }
+
+    @Test
+    @OptIn(UnstableApi::class)
     fun in_player_chooser_cancels_harmlessly_and_switches_with_fresh_position_and_pause_state() {
         val context = instrumentation.targetContext
+        // A sleeping Fire TV can create an Activity without ever resuming it.
+        Remote(instrumentation).press(android.view.KeyEvent.KEYCODE_WAKEUP)
         val activity = instrumentation.startActivitySync(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.apply {
             addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }) as androidx.activity.ComponentActivity

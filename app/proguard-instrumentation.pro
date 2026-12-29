@@ -26,6 +26,8 @@
 -keep interface androidx.media3.common.Player {
     public *** getCurrentMediaItem();
     public *** getPlaybackState();
+    public boolean isPlaying();
+    public void setRepeatMode(int);
     public *** getPlayWhenReady();
     public *** getPlaybackParameters();
     public *** getTrackSelectionParameters();
