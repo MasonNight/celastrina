@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
@@ -46,6 +47,7 @@ import dev.celastrina.core.port.Logger
 import dev.celastrina.core.source.Stream
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -183,8 +185,13 @@ private fun PlayingStream(
     // A stopped Activity may not recompose until it returns. Cancel playback and Failover immediately.
     val playbackScope = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { playbackScope.cancel() }
-    DisposableEffect(session) {
-        val job = playbackScope.launch { session.run() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(session, lifecycle) {
+        val job = playbackScope.launch {
+            // The TV can create a player screen while asleep, after the last stop event.
+            lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+            session.run()
+        }
         onDispose { job.cancel() }
     }
 

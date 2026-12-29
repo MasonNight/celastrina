@@ -243,6 +243,8 @@ class FailoverPlaybackTest {
     @OptIn(UnstableApi::class)
     fun leaving_for_home_releases_the_playing_stream() {
         val context = instrumentation.targetContext
+        // A sleeping Fire TV can create an Activity without ever resuming it.
+        Remote(instrumentation).press(android.view.KeyEvent.KEYCODE_WAKEUP)
         val activity = instrumentation.startActivitySync(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.apply {
             addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }) as androidx.activity.ComponentActivity
@@ -289,6 +291,8 @@ class FailoverPlaybackTest {
     @OptIn(UnstableApi::class)
     fun in_player_chooser_cancels_harmlessly_and_switches_with_fresh_position_and_pause_state() {
         val context = instrumentation.targetContext
+        // A sleeping Fire TV can create an Activity without ever resuming it.
+        Remote(instrumentation).press(android.view.KeyEvent.KEYCODE_WAKEUP)
         val activity = instrumentation.startActivitySync(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.apply {
             addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }) as androidx.activity.ComponentActivity
